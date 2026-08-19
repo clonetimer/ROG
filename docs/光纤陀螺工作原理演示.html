@@ -1,0 +1,749 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>光纤陀螺工作原理演示</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #0f1c3c 0%, #1a3a5f 100%);
+            color: #e0f0ff;
+            min-height: 100vh;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        header {
+            text-align: center;
+            padding: 30px 0;
+            margin-bottom: 30px;
+        }
+        
+        h1 {
+            font-size: 2.8rem;
+            margin-bottom: 15px;
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.2);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            color: #a0d2ff;
+            max-width: 800px;
+            margin: 0 auto;
+        }
+        
+        .demo-container {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 30px;
+            margin-bottom: 40px;
+        }
+        
+        .animation-panel {
+            flex: 1;
+            min-width: 300px;
+            background: rgba(10, 30, 60, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        
+        .control-panel {
+            flex: 0 0 300px;
+            background: rgba(10, 30, 60, 0.7);
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        
+        h2 {
+            font-size: 1.8rem;
+            margin-bottom: 20px;
+            color: #4facfe;
+            border-bottom: 2px solid rgba(79, 172, 254, 0.3);
+            padding-bottom: 10px;
+        }
+        
+        h3 {
+            font-size: 1.4rem;
+            margin: 20px 0 15px;
+            color: #00f2fe;
+        }
+        
+        .canvas-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+            background: #091830;
+            border-radius: 10px;
+            overflow: hidden;
+            margin-bottom: 20px;
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        
+        #animationCanvas {
+            width: 100%;
+            height: 100%;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+        
+        .control-group {
+            background: rgba(15, 45, 75, 0.5);
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #4facfe;
+        }
+        
+        .slider-container {
+            margin: 15px 0;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #a0d2ff;
+        }
+        
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #0a1e3c;
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #00f2fe;
+            cursor: pointer;
+            box-shadow: 0 0 10px rgba(0, 242, 254, 0.7);
+        }
+        
+        .value-display {
+            text-align: center;
+            font-size: 1.2rem;
+            font-weight: 600;
+            color: #00f2fe;
+            margin-top: 10px;
+        }
+        
+        button {
+            background: linear-gradient(90deg, #4facfe 0%, #00f2fe 100%);
+            color: #0f1c3c;
+            border: none;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin: 5px 0;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 242, 254, 0.4);
+        }
+        
+        button:active {
+            transform: translateY(1px);
+        }
+        
+        .info-panel {
+            background: rgba(10, 30, 60, 0.7);
+            border-radius: 15px;
+            padding: 25px;
+            margin-top: 30px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(100, 180, 255, 0.2);
+        }
+        
+        .principle {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin: 20px 0;
+        }
+        
+        .principle-card {
+            flex: 1;
+            min-width: 250px;
+            background: rgba(15, 45, 75, 0.5);
+            padding: 20px;
+            border-radius: 10px;
+            border-top: 4px solid #4facfe;
+        }
+        
+        .principle-card h4 {
+            font-size: 1.3rem;
+            margin-bottom: 10px;
+            color: #4facfe;
+        }
+        
+        .readout {
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        
+        .readout-item {
+            text-align: center;
+            padding: 15px;
+            background: rgba(15, 45, 75, 0.5);
+            border-radius: 10px;
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .readout-value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #00f2fe;
+            margin: 10px 0;
+        }
+        
+        .readout-label {
+            font-size: 0.9rem;
+            color: #a0d2ff;
+        }
+        
+        @media (max-width: 768px) {
+            .demo-container {
+                flex-direction: column;
+            }
+            
+            .control-panel {
+                flex: 1;
+            }
+            
+            h1 {
+                font-size: 2.2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>光纤陀螺工作原理演示</h1>
+            <p class="subtitle">本交互演示通过动画展示光纤陀螺基于萨格纳克(Sagnac)效应测量角速度的原理。调整旋转速度观察光束干涉变化。</p>
+        </header>
+        
+        <div class="demo-container">
+            <div class="animation-panel">
+                <h2>光纤陀螺工作原理动画</h2>
+                <div class="canvas-container">
+                    <canvas id="animationCanvas"></canvas>
+                </div>
+                <div class="readout">
+                    <div class="readout-item">
+                        <div class="readout-label">角速度</div>
+                        <div class="readout-value" id="angularVelocity">0 rad/s</div>
+                    </div>
+                    <div class="readout-item">
+                        <div class="readout-label">相位差</div>
+                        <div class="readout-value" id="phaseDifference">0 rad</div>
+                    </div>
+                    <div class="readout-item">
+                        <div class="readout-label">光程差</div>
+                        <div class="readout-value" id="pathDifference">0 m</div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="control-panel">
+                <h2>控制面板</h2>
+                <div class="controls">
+                    <div class="control-group">
+                        <h3>旋转速度控制</h3>
+                        <div class="slider-container">
+                            <label for="rotationSpeed">角速度: <span id="speedValue">0</span> rad/s</label>
+                            <input type="range" id="rotationSpeed" min="0" max="10" step="0.1" value="0">
+                        </div>
+                        <div class="slider-container">
+                            <label for="fiberLength">光纤长度: <span id="lengthValue">1000</span> m</label>
+                            <input type="range" id="fiberLength" min="100" max="2000" step="100" value="1000">
+                        </div>
+                        <div class="value-display" id="rotationDirection">系统状态: 静止</div>
+                    </div>
+                    
+                    <div class="control-group">
+                        <h3>动画控制</h3>
+                        <button id="playBtn">启动动画</button>
+                        <button id="resetBtn">重置</button>
+                        <button id="demoBtn">演示模式</button>
+                    </div>
+                    
+                    <div class="control-group">
+                        <h3>显示选项</h3>
+                        <label>
+                            <input type="checkbox" id="showBeams" checked> 显示光束
+                        </label>
+                        <label>
+                            <input type="checkbox" id="showInterference" checked> 显示干涉图样
+                        </label>
+                        <label>
+                            <input type="checkbox" id="showReadings" checked> 显示实时读数
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="info-panel">
+            <h2>光纤陀螺工作原理</h2>
+            <div class="principle">
+                <div class="principle-card">
+                    <h4>萨格纳克效应</h4>
+                    <p>光纤陀螺基于萨格纳克效应：当同一光源发出的两束光在闭合光路中沿相反方向传播时，如果光路存在旋转，两束光将产生光程差。</p>
+                    <p>光程差 ΔL = (4AΩ)/c，其中A是光路面积，Ω是旋转角速度，c是光速。</p>
+                </div>
+                <div class="principle-card">
+                    <h4>相位差测量</h4>
+                    <p>光程差导致相位差：Δφ = (2πΔL)/λ，其中λ是光波长。</p>
+                    <p>通过测量相位差，可以精确计算出旋转角速度，这就是光纤陀螺测量角位移的基本原理[1,2](@ref)。</p>
+                </div>
+                <div class="principle-card">
+                    <h4>应用领域</h4>
+                    <p>光纤陀螺具有全固态、耐冲击、寿命长、启动快等优点，广泛应用于航空航天、导弹制导、船舶导航、无人机稳定控制等领域[3,4](@ref)。</p>
+                </div>
+            </div>
+            
+            <h3>工作过程</h3>
+            <p>1. 光源发出的激光通过分束器分为两束相干线偏振光[9](@ref)</p>
+            <p>2. 两束光沿光纤线圈相反方向传播（顺时针和逆时针）</p>
+            <p>3. 当光纤线圈旋转时，与旋转方向相同传播的光束比反向传播的光束经历更长的光程</p>
+            <p>4. 两束光重新汇合产生干涉，相位差与旋转角速度成正比[10](@ref)</p>
+            <p>5. 探测器测量干涉强度，通过信号处理计算出精确的角速度</p>
+            
+            <h3>性能优势</h3>
+            <p>与传统机械陀螺相比，光纤陀螺没有活动部件，具有更长的使用寿命和更好的可靠性。与激光陀螺相比，光纤陀螺没有闭锁问题，制作成本更低[2,10](@ref)。</p>
+        </div>
+    </div>
+
+    <script>
+        // 获取Canvas上下文
+        const canvas = document.getElementById('animationCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // 调整Canvas大小以适应容器
+        function resizeCanvas() {
+            const container = canvas.parentElement;
+            canvas.width = container.clientWidth;
+            canvas.height = container.clientHeight;
+        }
+        
+        // 初始化变量
+        let rotationSpeed = 0;
+        let fiberLength = 1000;
+        let animationId = null;
+        let isAnimating = false;
+        let time = 0;
+        
+        // DOM元素
+        const speedSlider = document.getElementById('rotationSpeed');
+        const speedValue = document.getElementById('speedValue');
+        const lengthSlider = document.getElementById('fiberLength');
+        const lengthValue = document.getElementById('lengthValue');
+        const angularVelocityDisplay = document.getElementById('angularVelocity');
+        const phaseDifferenceDisplay = document.getElementById('phaseDifference');
+        const pathDifferenceDisplay = document.getElementById('pathDifference');
+        const rotationDirectionDisplay = document.getElementById('rotationDirection');
+        const playBtn = document.getElementById('playBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const demoBtn = document.getElementById('demoBtn');
+        
+        // 事件监听器
+        speedSlider.addEventListener('input', function() {
+            rotationSpeed = parseFloat(this.value);
+            speedValue.textContent = rotationSpeed.toFixed(1);
+            updateDisplays();
+        });
+        
+        lengthSlider.addEventListener('input', function() {
+            fiberLength = parseInt(this.value);
+            lengthValue.textContent = fiberLength;
+        });
+        
+        playBtn.addEventListener('click', function() {
+            if (isAnimating) {
+                pauseAnimation();
+            } else {
+                startAnimation();
+            }
+        });
+        
+        resetBtn.addEventListener('click', function() {
+            resetAnimation();
+        });
+        
+        demoBtn.addEventListener('click', function() {
+            startDemoMode();
+        });
+        
+        // 初始化Canvas大小
+        resizeCanvas();
+        window.addEventListener('resize', resizeCanvas);
+        
+        // 动画函数
+        function startAnimation() {
+            if (!isAnimating) {
+                isAnimating = true;
+                playBtn.textContent = '暂停动画';
+                animate();
+            }
+        }
+        
+        function pauseAnimation() {
+            isAnimating = false;
+            playBtn.textContent = '启动动画';
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                animationId = null;
+            }
+        }
+        
+        function resetAnimation() {
+            pauseAnimation();
+            rotationSpeed = 0;
+            speedSlider.value = 0;
+            speedValue.textContent = '0';
+            time = 0;
+            draw();
+            updateDisplays();
+        }
+        
+        function startDemoMode() {
+            rotationSpeed = 5;
+            speedSlider.value = 5;
+            speedValue.textContent = '5.0';
+            startAnimation();
+            
+            // 10秒后停止演示
+            setTimeout(() => {
+                rotationSpeed = 0;
+                speedSlider.value = 0;
+                speedValue.textContent = '0';
+            }, 10000);
+        }
+        
+        // 更新显示值
+        function updateDisplays() {
+            // 计算物理量
+            const radius = 100; // 光纤环半径 (像素)
+            const area = Math.PI * radius * radius;
+            const lightSpeed = 3e8; // 光速 (m/s)
+            const wavelength = 1.55e-6; // 光波长 (m)
+            
+            // 计算光程差 (实际物理公式简化)
+            const pathDifference = (4 * area * rotationSpeed) / (lightSpeed * 1000);
+            
+            // 计算相位差
+            const phaseDifference = (2 * Math.PI * pathDifference) / wavelength;
+            
+            // 更新显示
+            angularVelocityDisplay.textContent = rotationSpeed.toFixed(2) + " rad/s";
+            phaseDifferenceDisplay.textContent = phaseDifference.toFixed(6) + " rad";
+            pathDifferenceDisplay.textContent = pathDifference.toFixed(12) + " m";
+            
+            // 更新旋转方向显示
+            if (rotationSpeed > 0) {
+                rotationDirectionDisplay.textContent = "旋转方向: 逆时针";
+                rotationDirectionDisplay.style.color = "#00f2fe";
+            } else if (rotationSpeed < 0) {
+                rotationDirectionDisplay.textContent = "旋转方向: 顺时针";
+                rotationDirectionDisplay.style.color = "#00f2fe";
+            } else {
+                rotationDirectionDisplay.textContent = "系统状态: 静止";
+                rotationDirectionDisplay.style.color = "#a0d2ff";
+            }
+        }
+        
+        // 绘制场景
+        function draw() {
+            const width = canvas.width;
+            const height = canvas.height;
+            const centerX = width / 2;
+            const centerY = height / 2;
+            const radius = Math.min(width, height) * 0.3;
+            
+            // 清除画布
+            ctx.fillStyle = '#091830';
+            ctx.fillRect(0, 0, width, height);
+            
+            // 绘制光纤线圈
+            ctx.strokeStyle = 'rgba(100, 180, 255, 0.7)';
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            // 绘制光纤线圈内部细节
+            ctx.strokeStyle = 'rgba(100, 180, 255, 0.2)';
+            ctx.lineWidth = 1;
+            for (let i = 1; i < 10; i++) {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius - i * 2, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+            
+            // 绘制光源和探测器
+            drawLightSource(centerX - radius - 30, centerY);
+            drawDetector(centerX + radius + 30, centerY);
+            
+            // 绘制光束
+            if (document.getElementById('showBeams').checked) {
+                drawLightBeams(centerX, centerY, radius);
+            }
+            
+            // 绘制干涉图样
+            if (document.getElementById('showInterference').checked) {
+                drawInterferencePattern(centerX + radius + 100, centerY);
+            }
+            
+            // 绘制标注
+            drawLabels(centerX, centerY, radius);
+        }
+        
+        // 绘制光源
+        function drawLightSource(x, y) {
+            ctx.fillStyle = '#ff5555';
+            ctx.beginPath();
+            ctx.arc(x, y, 15, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ffaaaa';
+            ctx.beginPath();
+            ctx.arc(x, y, 10, 0, Math.PI * 2);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(x, y, 5, 0, Math.PI * 2);
+            ctx.fill();
+            
+            // 绘制光线发射效果
+            ctx.strokeStyle = 'rgba(255, 100, 100, 0.5)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(x + 15, y);
+            ctx.lineTo(x + 50, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('光源', x, y + 30);
+        }
+        
+        // 绘制探测器
+        function drawDetector(x, y) {
+            ctx.fillStyle = '#55aaff';
+            ctx.beginPath();
+            ctx.rect(x - 20, y - 20, 40, 40);
+            ctx.fill();
+            
+            ctx.fillStyle = '#aaddff';
+            ctx.beginPath();
+            ctx.rect(x - 15, y - 15, 30, 30);
+            ctx.fill();
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.rect(x - 10, y - 10, 20, 20);
+            ctx.fill();
+            
+            // 绘制接收光线效果
+            ctx.strokeStyle = 'rgba(100, 200, 255, 0.5)';
+            ctx.setLineDash([5, 5]);
+            ctx.beginPath();
+            ctx.moveTo(x - 50, y);
+            ctx.lineTo(x - 20, y);
+            ctx.stroke();
+            ctx.setLineDash([]);
+            
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('探测器', x, y + 30);
+        }
+        
+        // 绘制光束
+        function drawLightBeams(centerX, centerY, radius) {
+            const beamOffset = 5;
+            const clockwisePhase = time * rotationSpeed * 0.5;
+            const counterClockwisePhase = time * rotationSpeed * 0.5;
+            
+            // 顺时针光束 (红色)
+            ctx.strokeStyle = 'rgba(255, 50, 50, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius + beamOffset, -Math.PI/2 + clockwisePhase, -Math.PI/2 + clockwisePhase + Math.PI*1.5);
+            ctx.stroke();
+            
+            // 逆时针光束 (蓝色)
+            ctx.strokeStyle = 'rgba(50, 150, 255, 0.7)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(centerX, centerY, radius - beamOffset, Math.PI/2 + counterClockwisePhase, Math.PI/2 + counterClockwisePhase + Math.PI*1.5, true);
+            ctx.stroke();
+            
+            // 绘制光束头部
+            const angle1 = -Math.PI/2 + clockwisePhase + Math.PI*1.5;
+            const angle2 = Math.PI/2 + counterClockwisePhase + Math.PI*1.5;
+            
+            drawArrowhead(
+                centerX + (radius + beamOffset) * Math.cos(angle1), 
+                centerY + (radius + beamOffset) * Math.sin(angle1), 
+                angle1 + Math.PI/2, 
+                'rgba(255, 50, 50, 0.9)'
+            );
+            
+            drawArrowhead(
+                centerX + (radius - beamOffset) * Math.cos(angle2), 
+                centerY + (radius - beamOffset) * Math.sin(angle2), 
+                angle2 - Math.PI/2, 
+                'rgba(50, 150, 255, 0.9)'
+            );
+        }
+        
+        // 绘制干涉图样
+        function drawInterferencePattern(x, y) {
+            const size = 80;
+            const intensity = Math.abs(rotationSpeed) * 0.5;
+            
+            // 绘制干涉图样背景
+            ctx.fillStyle = '#102040';
+            ctx.fillRect(x - size/2, y - size/2, size, size);
+            
+            // 绘制干涉条纹
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
+            ctx.lineWidth = 1;
+            
+            const stripeCount = 5 + Math.floor(intensity * 10);
+            const stripeSpacing = size / stripeCount;
+            
+            for (let i = 0; i < stripeCount; i++) {
+                const stripeWidth = 1 + Math.sin(i * 0.5) * 0.5;
+                ctx.lineWidth = stripeWidth;
+                
+                ctx.beginPath();
+                ctx.moveTo(x - size/2, y - size/2 + i * stripeSpacing);
+                ctx.lineTo(x + size/2, y - size/2 + i * stripeSpacing);
+                ctx.stroke();
+            }
+            
+            // 绘制干涉图样标签
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '12px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('干涉图样', x, y + size/2 + 15);
+        }
+        
+        // 绘制标注
+        function drawLabels(centerX, centerY, radius) {
+            ctx.fillStyle = '#ffffff';
+            ctx.font = '14px Arial';
+            ctx.textAlign = 'center';
+            
+            // 绘制光束标注
+            ctx.fillStyle = '#ff6666';
+            ctx.fillText('顺时针光束', centerX, centerY - radius - 30);
+            
+            ctx.fillStyle = '#6666ff';
+            ctx.fillText('逆时针光束', centerX, centerY - radius - 50);
+            
+            // 绘制旋转方向标注
+            if (rotationSpeed !== 0) {
+                ctx.fillStyle = '#00f2fe';
+                ctx.font = '16px Arial';
+                const direction = rotationSpeed > 0 ? '逆时针旋转' : '顺时针旋转';
+                ctx.fillText(`▲ ${direction} ▲`, centerX, centerY + radius + 40);
+                
+                // 绘制旋转箭头
+                const arrowSize = 20;
+                const angle = time * 0.05;
+                
+                ctx.strokeStyle = '#00f2fe';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, radius + 30, angle, angle + Math.PI * 1.5);
+                ctx.stroke();
+                
+                drawArrowhead(
+                    centerX + (radius + 30) * Math.cos(angle + Math.PI * 1.5),
+                    centerY + (radius + 30) * Math.sin(angle + Math.PI * 1.5),
+                    angle + Math.PI * 1.5 + Math.PI/2,
+                    '#00f2fe'
+                );
+            }
+        }
+        
+        // 绘制箭头
+        function drawArrowhead(x, y, angle, color) {
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(angle);
+            
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-8, -5);
+            ctx.lineTo(-8, 5);
+            ctx.closePath();
+            ctx.fill();
+            
+            ctx.restore();
+        }
+        
+        // 动画循环
+        function animate() {
+            time += 0.05;
+            draw();
+            updateDisplays();
+            
+            if (isAnimating) {
+                animationId = requestAnimationFrame(animate);
+            }
+        }
+        
+        // 初始绘制
+        draw();
+        updateDisplays();
+    </script>
+</body>
+</html>

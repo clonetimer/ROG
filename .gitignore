@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+.pytest_cache
+
+# Virtual environments
+.venv
+
+# AI tool caches
+.trae/
+
+# Logs
+*.log
+
+# Generated outputs / reports
+logs/
+output/
+results/
+test_output/
