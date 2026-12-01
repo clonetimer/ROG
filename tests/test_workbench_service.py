@@ -123,3 +123,37 @@ def test_workbench_demodulation_returns_cycle_sampled_rate_series():
     assert result["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
         [0.05] * 100, abs=1e-6
     )
+
+
+
+def test_workbench_applies_coupler_visibility_and_fiber_loss_consistently():
+    config = FOGConfig()
+    config.interferometer_params["coupling_ratio"] = 0.6
+    config.interferometer_params["loss"] = 0.5
+    result = run_workbench_simulation(
+        WorkbenchRunRequest(
+            duration_s=0.1,
+            angular_velocity_rad_s=0.05,
+            noise_level=0,
+            random_seed=10,
+        ),
+        config,
+    )
+    assert result["diagnostics"]["fringe_visibility"] == pytest.approx(
+        2 * (0.6 * 0.4) ** 0.5
+    )
+    assert result["diagnostics"]["fiber_loss_db"] == pytest.approx(0.5)
+    assert result["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
+        [0.05] * 100, abs=1e-6
+    )
+
+
+def test_workbench_rejects_sagnac_phase_aliasing():
+    with pytest.raises(ValueError, match="unambiguous"):
+        run_workbench_simulation(
+            WorkbenchRunRequest(
+                duration_s=0.02,
+                angular_velocity_rad_s=2.0,
+                noise_level=0,
+            )
+        )
