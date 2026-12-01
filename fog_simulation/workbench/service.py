@@ -127,11 +127,52 @@ def run_workbench_simulation(
         0.0, signal_std * noise_level, size=sample_count
     )
     filtered_power = processor.low_pass_filter(noisy_power, cutoff)
-    demodulated_phase = float(demodulator.demodulate(filtered_power, time_s))
+    # Demodulate raw detector samples; the display low-pass filter can distort
+    # the modulation waveform and is therefore not used as estimator input.
+    demod_time_s, demodulated_phase_series = demodulator.demodulate_phase_series(
+        noisy_power,
+        time_s,
+        input_power=float(config.interferometer_params["input_power"]),
+        modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+        modulation_type=str(config.modulator_params["modulation_type"]),
+    )
+    demodulated_phase = float(np.mean(demodulated_phase_series))
+    sagnac_scale_factor = (
+        4 * np.pi
+        * float(config.sagnac_params["coil_area"])
+        * int(config.sagnac_params["num_turns"])
+        / (float(config.sagnac_params["wavelength"]) * 299792458.0)
+    )
+    estimated_angular_velocity = demodulated_phase_series / sagnac_scale_factor
 
-    # The current Demodulator returns one scalar estimate for the whole record.
-    # It does not return a sampled angular-rate sequence. Allan metrics are
-    # therefore explicitly unavailable until a validated estimator is added.
+    # One calibrated phase estimate is produced per complete modulation cycle.
+    # Convert phase to angular rate using the forward Sagnac scale factor.
+    # Allan analysis is gated on a minimum contiguous record length.
+    allan_min_samples = 1000
+    if estimated_angular_velocity.size >= allan_min_samples:
+        from fog_simulation.data_processing.error_analysis import ErrorAnalyzer
+
+        allan_analyzer = ErrorAnalyzer(sampling_rate=modulation_frequency)
+        allan_tau, allan_variance = allan_analyzer.calculate_allan_variance(
+            estimated_angular_velocity
+        )
+        allan_metric = {
+            "status": "available",
+            "tau_s": allan_tau.tolist(),
+            "variance_rad2_s2": allan_variance.tolist(),
+            "sample_rate_hz": modulation_frequency,
+            "input_sample_count": int(estimated_angular_velocity.size),
+            "definition": "0.5 * mean((adjacent non-overlapping cluster means difference)^2)",
+        }
+    else:
+        allan_metric = {
+            "status": "unavailable",
+            "reason": (
+                f"At least {allan_min_samples} complete modulation cycles are required; "
+                f"this run produced {estimated_angular_velocity.size}."
+            ),
+        }
+
     result = {
         "run_id": str(uuid4()),
         "created_at": datetime.now(timezone.utc).isoformat(),
@@ -159,26 +200,25 @@ def run_workbench_simulation(
             "interference_power_w": np.asarray(interference_power).tolist(),
             "noisy_power_w": np.asarray(noisy_power).tolist(),
             "filtered_power_w": np.asarray(filtered_power).tolist(),
+            "demodulation_time_s": demod_time_s.tolist(),
+            "demodulated_phase_rad": demodulated_phase_series.tolist(),
+            "estimated_angular_velocity_rad_s": estimated_angular_velocity.tolist(),
         },
         "output": {
             "demodulated_phase_rad": demodulated_phase,
-            "demodulator_output_kind": "single_record_estimate",
+            "demodulator_output_kind": "phase_estimate_per_modulation_cycle",
+            "demodulation_sample_rate_hz": modulation_frequency,
+            "sagnac_scale_factor_rad_per_rad_s": sagnac_scale_factor,
         },
         "metrics": {
-            "allan_variance": {
-                "status": "unavailable",
-                "reason": (
-                    "Current demodulator returns one phase estimate per record; "
-                    "a continuous, uniformly sampled angular-rate estimate is required."
-                ),
-            },
+            "allan_variance": allan_metric,
             "bias_instability": {
                 "status": "unavailable",
-                "reason": "No validated continuous angular-rate output sequence.",
+                "reason": "R1 does not yet fit the standard bias-instability coefficient from a validated Allan-deviation plateau.",
             },
             "angular_random_walk": {
                 "status": "unavailable",
-                "reason": "No validated continuous angular-rate output sequence.",
+                "reason": "R1 does not yet validate the -1/2 Allan-deviation slope region and unit conversion.",
             },
         },
         "diagnostics": {
@@ -187,8 +227,8 @@ def run_workbench_simulation(
             "nyquist_frequency_hz": sampling_rate / 2,
             "low_pass_cutoff_hz": cutoff,
             "warnings": [
-                "Performance stability metrics are withheld until the demodulator "
-                "provides a validated sampled angular-rate series."
+                "One synchronous estimate is produced per modulation cycle; "
+                "Allan analysis is withheld for records shorter than 1000 cycles."
             ],
         },
     }
