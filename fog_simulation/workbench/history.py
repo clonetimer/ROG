@@ -65,7 +65,7 @@ def save_run(result: dict[str, Any]) -> None:
 
 def list_runs(limit: int = 50) -> list[dict[str, Any]]:
     limit = max(1, min(int(limit), 100))
-    with _connect() as connection:
+    with _connection() as connection:
         rows = connection.execute(
             """SELECT run_id, created_at, status, duration_s,
                       angular_velocity_type, sample_count
@@ -80,7 +80,7 @@ def list_runs(limit: int = 50) -> list[dict[str, Any]]:
 
 
 def get_run(run_id: str) -> dict[str, Any] | None:
-    with _connect() as connection:
+    with _connection() as connection:
         row = connection.execute(
             "SELECT result_gzip FROM runs WHERE run_id = ?", (run_id,)
         ).fetchone()
