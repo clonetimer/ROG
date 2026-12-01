@@ -53,6 +53,13 @@ def _connect() -> sqlite3.Connection:
             PRIMARY KEY (run_id, chunk_index)
         )"""
     )
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS run_sessions (
+            run_id TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL
+        )"""
+    )
 
     connection.commit()
     return connection
@@ -63,6 +70,10 @@ def save_run(result: dict[str, Any]) -> None:
         json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     )
     with _connection() as connection:
+        connection.execute(
+            "INSERT OR REPLACE INTO run_sessions (run_id, created_at, status) VALUES (?, ?, 'completed')",
+            (result["run_id"], result["created_at"]),
+        )
         connection.execute(
             """INSERT OR REPLACE INTO runs
             (run_id, created_at, status, duration_s, angular_velocity_type,
@@ -142,6 +153,10 @@ def append_run_chunk(run_id: str, chunk_index: int, chunk: dict[str, Any]) -> No
     packed = gzip.compress(json.dumps(chunk, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
     with _connection() as connection:
         connection.execute(
+            "INSERT OR IGNORE INTO run_sessions (run_id, created_at, status) VALUES (?, datetime('now'), 'running')",
+            (run_id,),
+        )
+        connection.execute(
             """INSERT OR REPLACE INTO run_chunks
                (run_id, chunk_index, start_sample, sample_count, chunk_gzip)
                VALUES (?, ?, ?, ?, ?)""",
@@ -201,3 +216,17 @@ def run_exists(run_id: str) -> bool:
     with _connection() as connection:
         row = connection.execute("SELECT 1 FROM runs WHERE run_id = ?", (run_id,)).fetchone()
     return row is not None
+
+
+def cleanup_interrupted_sessions() -> int:
+    """Remove chunks belonging to sessions that never reached completed history."""
+    with _connection() as connection:
+        rows = connection.execute(
+            "SELECT run_id FROM run_sessions WHERE status = 'running'"
+        ).fetchall()
+        run_ids = [row[0] for row in rows]
+        for run_id in run_ids:
+            connection.execute("DELETE FROM run_chunks WHERE run_id = ?", (run_id,))
+            connection.execute("DELETE FROM run_sessions WHERE run_id = ?", (run_id,))
+        connection.commit()
+    return len(run_ids)
