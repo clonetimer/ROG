@@ -6,7 +6,7 @@ continuous angular-rate series.
 """
 from __future__ import annotations
 
-from dataclasses import asdict, dataclass
+from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Any
 from uuid import uuid4
@@ -32,7 +32,7 @@ class WorkbenchRunRequest:
     noise_level: float | None = None
     low_pass_cutoff_hz: float = 2000.0
     random_seed: int | None = None
-    max_sample_count: int = 2_000_000
+    max_sample_count: int = 200_000
 
 
 def _finite_positive(name: str, value: float) -> None:
@@ -81,6 +81,8 @@ def run_workbench_simulation(
         _finite_positive("sine_frequency_hz", request.sine_frequency_hz)
     if cutoff >= sampling_rate / 2:
         raise ValueError("low_pass_cutoff_hz must be below the Nyquist frequency")
+    if modulation_frequency >= sampling_rate / 2:
+        raise ValueError("modulation_frequency_hz must be below the Nyquist frequency")
 
     sample_count = int(np.ceil(duration * sampling_rate))
     if sample_count < 16:
