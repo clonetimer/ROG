@@ -32,7 +32,7 @@ class InterferometerParameters(BaseModel):
 
 class ModulatorParameters(BaseModel):
     modulation_frequency: float = Field(default=1000, gt=0, le=100000)
-    modulation_amplitude: float = Field(default=1.5708, gt=0, le=6.2832)
+    modulation_amplitude: float = Field(default=1.0, gt=0, le=6.2832)
     modulation_type: Literal["square", "sine"] = "square"
 
 
