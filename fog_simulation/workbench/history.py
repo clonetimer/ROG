@@ -209,6 +209,7 @@ def history_stats() -> dict[str, Any]:
 def delete_run_chunks(run_id: str) -> None:
     with _connection() as connection:
         connection.execute("DELETE FROM run_chunks WHERE run_id = ?", (run_id,))
+        connection.execute("DELETE FROM run_sessions WHERE run_id = ?", (run_id,))
         connection.commit()
 
 
