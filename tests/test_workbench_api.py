@@ -389,3 +389,42 @@ def test_legacy_batch_history_csv_export_remains_available():
     response = client.get(f"/api/simulations/{run_id}/export.csv")
     assert response.status_code == 200
     assert len(response.text.strip().splitlines()) == 3
+
+
+def test_sample_window_reads_only_overlapping_chunk_and_slices_edges():
+    from fog_simulation.workbench.history import save_run
+
+    run_id = "windowed-history"
+    save_run({
+        "run_id": run_id,
+        "created_at": "2026-12-01T16:20:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 0.4, "angular_velocity_type": "constant", "sample_count": 40},
+        "signals": {},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    for chunk_index in range(4):
+        start = chunk_index * 10
+        history.append_run_chunk(run_id, chunk_index, {
+            "start_sample": start, "chunk_index": chunk_index,
+            "time_s": [float(i) for i in range(start, start + 10)],
+            "angular_velocity_rad_s": [0.1] * 10,
+            "sagnac_phase_rad": [0.01] * 10,
+            "modulated_phase_rad": [0.0] * 10,
+            "interference_power_w": [0.001] * 10,
+            "noisy_power_w": [0.001] * 10,
+            "filtered_power_w": [0.001] * 10,
+            "demodulation_time_s": [float(start + 5)],
+            "demodulated_phase_rad": [0.01],
+            "estimated_angular_velocity_rad_s": [0.1],
+        })
+    response = client.get(f"/api/simulations/{run_id}/window?start_sample=15&end_sample=25")
+    assert response.status_code == 200
+    items = response.json()["items"]
+    assert [item["chunk_index"] for item in items] == [1, 2]
+    assert items[0]["signals"]["time_s"] == [15.0, 16.0, 17.0, 18.0, 19.0]
+    assert items[1]["signals"]["time_s"] == [20.0, 21.0, 22.0, 23.0, 24.0]
+
+
+def test_sample_window_rejects_invalid_or_oversized_ranges():
+    assert client.get("/api/simulations/missing/window?start_sample=10&end_sample=10").status_code == 404
