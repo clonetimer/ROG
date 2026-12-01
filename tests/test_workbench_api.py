@@ -262,9 +262,15 @@ def test_realtime_run_persists_signal_chunks_and_reconstructs_history():
         assert websocket.receive_json()["type"] == "preparing"
         started = websocket.receive_json()
         assert started["type"] == "started"
-        frame = websocket.receive_json()
-        assert frame["type"] == "frame"
-        completed = websocket.receive_json()
+        frame_count = 0
+        while True:
+            message = websocket.receive_json()
+            if message["type"] == "frame":
+                frame_count += 1
+                continue
+            completed = message
+            break
+        assert frame_count == 3
         assert completed["type"] == "completed"
         assert completed["diagnostics"]["storage_mode"] == "chunked_sqlite"
         assert completed["diagnostics"]["chunk_count"] == 3
