@@ -198,9 +198,9 @@ async def realtime_simulation(websocket: WebSocket):
             run_id = frame["run_id"]
             append_run_chunk(
                 run_id,
-                int(frame["start_sample"] // max(1, len(frame["time_s"]))),
+                int(frame["chunk_index"]),
                 {key: frame[key] for key in (
-                    "start_sample", "time_s", "angular_velocity_rad_s", "sagnac_phase_rad",
+                    "start_sample", "chunk_index", "time_s", "angular_velocity_rad_s", "sagnac_phase_rad",
                     "modulated_phase_rad", "interference_power_w", "noisy_power_w",
                     "filtered_power_w", "demodulation_time_s", "demodulated_phase_rad",
                     "estimated_angular_velocity_rad_s",
