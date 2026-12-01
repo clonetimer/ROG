@@ -157,3 +157,16 @@ def test_workbench_rejects_sagnac_phase_aliasing():
                 noise_level=0,
             )
         )
+
+
+def test_workbench_rejects_input_rate_above_demodulated_rate_nyquist():
+    with pytest.raises(ValueError, match="aliasing"):
+        run_workbench_simulation(
+            WorkbenchRunRequest(
+                duration_s=0.2,
+                angular_velocity_rad_s=0.1,
+                angular_velocity_type="sine",
+                sine_frequency_hz=600,
+                noise_level=0,
+            )
+        )
