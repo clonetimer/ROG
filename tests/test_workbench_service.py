@@ -101,7 +101,7 @@ def test_cycle_synchronous_demodulator_recovers_known_phase(modulation_type):
         optical_signal,
         time,
         input_power=1e-3,
-        modulation_amplitude=np.pi / 2,
+        modulation_amplitude=1.0,
         modulation_type=modulation_type,
     )
 
