@@ -50,7 +50,7 @@ class FOGConfig:
         # 仿真参数
         self.simulation_params = {
             'duration': 0.01,         # 仿真时长 (s)
-            'angular_velocity': 50.0,  # 角速度 (rad/s)
+            'angular_velocity': 0.1,  # 角速度 (rad/s)，位于当前干涉模型无歧义相位范围内
             'noise_level': 0.1       # 噪声水平
         }
     
