@@ -258,7 +258,7 @@ def test_history_stats_reports_bounded_storage_and_wal_mode():
 
 def test_realtime_run_persists_signal_chunks_and_reconstructs_history():
     with client.websocket_connect("/ws/realtime") as websocket:
-        websocket.send_json({"simulation": {"duration_s": 0.02, "angular_velocity_rad_s": 0.05, "noise_level": 0, "random_seed": 22}, "playback_speed": 10})
+        websocket.send_json({"simulation": {"duration_s": 0.06, "angular_velocity_rad_s": 0.05, "noise_level": 0, "random_seed": 22}, "playback_speed": 10})
         assert websocket.receive_json()["type"] == "preparing"
         started = websocket.receive_json()
         assert started["type"] == "started"
@@ -267,10 +267,13 @@ def test_realtime_run_persists_signal_chunks_and_reconstructs_history():
         completed = websocket.receive_json()
         assert completed["type"] == "completed"
         assert completed["diagnostics"]["storage_mode"] == "chunked_sqlite"
-        assert completed["diagnostics"]["chunk_count"] == 1
-    chunks = client.get("/api/simulations/" + started["run_id"] + "/chunks").json()
-    assert chunks["total_chunks"] == 1
+        assert completed["diagnostics"]["chunk_count"] == 3
+    chunks = client.get("/api/simulations/" + started["run_id"] + "/chunks?start=0&limit=2").json()
+    assert chunks["total_chunks"] == 3
+    assert [item["chunk_index"] for item in chunks["items"]] == [0, 1]
     assert len(chunks["items"][0]["signals"]["time_s"]) == 200
+    next_page = client.get("/api/simulations/" + started["run_id"] + "/chunks?start=2&limit=2").json()
+    assert [item["chunk_index"] for item in next_page["items"]] == [2]
     replay = client.get("/api/simulations/" + started["run_id"]).json()
-    assert len(replay["signals"]["time_s"]) == 200
-    assert len(replay["signals"]["estimated_angular_velocity_rad_s"]) == 20
+    assert len(replay["signals"]["time_s"]) == 600
+    assert len(replay["signals"]["estimated_angular_velocity_rad_s"]) == 60
