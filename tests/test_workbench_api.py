@@ -163,6 +163,8 @@ def test_realtime_websocket_streams_frames_and_persists_completed_run():
     history_response = client.get("/api/simulations")
     assert history_response.status_code == 200
     assert history_response.json()["items"][0]["run_id"] == completed["run_id"]
+    replay = client.get("/api/simulations/" + completed["run_id"]).json()
+    assert replay["diagnostics"]["stream_transport"]["frame_count"] == 1
 
 
 def test_realtime_websocket_supports_pause_resume_and_stop():
