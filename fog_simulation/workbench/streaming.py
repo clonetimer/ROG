@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from time import perf_counter
 from typing import Any, Iterator
 from uuid import uuid4
 
@@ -112,6 +113,7 @@ def iter_workbench_frames(
     emitted_cycles = 0
 
     while emitted_cycles < total_cycles:
+        frame_started = perf_counter()
         cycles_this_frame = min(frame_cycles, total_cycles - emitted_cycles)
         count = cycles_this_frame * samples_per_cycle
         start_sample = emitted_cycles * samples_per_cycle
@@ -161,9 +163,15 @@ def iter_workbench_frames(
             all_signals[key].extend(np.asarray(values, dtype=float).tolist())
 
         emitted_cycles += cycles_this_frame
+        compute_time_s = perf_counter() - frame_started
+        simulated_frame_time_s = cycles_this_frame / fm
+        compute_realtime_factor = simulated_frame_time_s / compute_time_s if compute_time_s > 0 else 0.0
         yield {
             "type": "frame",
             "progress": emitted_cycles / total_cycles,
+            "compute_time_ms": compute_time_s * 1000.0,
+            "simulated_frame_time_ms": simulated_frame_time_s * 1000.0,
+            "compute_realtime_factor": compute_realtime_factor,
             "sim_time_s": float(time_s[-1]),
             "time_s": time_s.tolist(),
             "angular_velocity_rad_s": rate.tolist(),
