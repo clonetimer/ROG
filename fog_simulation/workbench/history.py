@@ -189,3 +189,9 @@ def history_stats() -> dict[str, Any]:
         "shm_size_bytes": shm_path.stat().st_size if shm_path.exists() else 0,
         "journal_mode": "wal",
     }
+
+
+def delete_run_chunks(run_id: str) -> None:
+    with _connection() as connection:
+        connection.execute("DELETE FROM run_chunks WHERE run_id = ?", (run_id,))
+        connection.commit()
