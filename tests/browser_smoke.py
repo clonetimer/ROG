@@ -87,7 +87,7 @@ def main() -> None:
             history_button = page.locator("#historyList button").first
             assert history_button.count() == 1
             history_button.click()
-            page.wait_for_function("() => document.querySelector('#historyList button').textContent.includes('已加载')")
+            page.wait_for_function("() => document.querySelector('#historyList button')?.dataset.replayLoaded === 'true'")
             assert page.locator("#error").inner_text() == ""
 
             # Verify UI-level pause/resume freezes simulated time, then stop
