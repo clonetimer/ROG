@@ -156,3 +156,24 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - 对旧版批量仿真记录，保留兼容导出；由于旧数据原本以完整数组存储，服务端需要先读取该历史数组，再逐行编码。
 - CSV 导出字段包括时间、输入角速度、Sagnac 相位、调制相位、干涉光功率、噪声功率和滤波功率。
 - 流式传输降低浏览器 CSV 字符串的额外内存峰值，但网络下载客户端仍会按浏览器下载管理器策略缓存/落盘。
+
+
+## 按采样窗口读取历史
+
+- 新增 `GET /api/simulations/{run_id}/window?start_sample=0&end_sample=10000`，只查询与半开采样区间重叠的 SQLite chunks，并裁剪首尾块。
+- 单次窗口最多 2,000,000 个采样点；超出返回 422。
+- 解调序列按每个调制周期一个值进行相应裁剪。
+- 当前历史回放 UI 仍使用分页 chunk 完整加载；window API 已供后续时间轴/视窗控件使用，尚未接入交互式缩放拖动。
+
+## 长时存储压力测试
+
+使用独立数据目录运行，避免把压力测试记录写入日常工作区：
+
+```powershell
+$env:ROG_WORKBENCH_HOME = "$PWD/.rog-stress"
+python scripts/stress_workbench_realtime.py --minutes 1
+python scripts/stress_workbench_realtime.py --minutes 5
+python scripts/stress_workbench_realtime.py --minutes 10
+```
+
+脚本会逐帧计算并写入 SQLite，输出样本数、chunk 数、运行耗时、tracemalloc 峰值、可选进程 RSS 和数据库/WAL 占用。若需要 RSS 指标，额外安装 `psutil`。这项测试会生成正式历史记录；建议使用独立数据目录。
