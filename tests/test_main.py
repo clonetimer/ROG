@@ -57,7 +57,7 @@ class TestFOGMain:
         """
         # 创建测试配置文件
         config = FOGConfig()
-        config.update_simulation_params(duration=0.1, angular_velocity=2.0)
+        config.update_simulation_params(duration=0.1, angular_velocity=1.0)
         config_file = os.path.join(self.temp_dir, "test_config.json")
         config.save_to_file(config_file)
         
