@@ -55,3 +55,15 @@ def test_workbench_service_supports_sine_input():
 def test_workbench_service_rejects_invalid_or_unbounded_requests(request):
     with pytest.raises(ValueError):
         run_workbench_simulation(request)
+
+
+
+def test_workbench_service_rejects_modulation_above_nyquist():
+    config = FOGConfig()
+    config.demodulator_params["sampling_rate"] = 1000
+    config.modulator_params["modulation_frequency"] = 600
+    with pytest.raises(ValueError, match="Nyquist"):
+        run_workbench_simulation(
+            WorkbenchRunRequest(duration_s=0.1, low_pass_cutoff_hz=100),
+            config,
+        )
