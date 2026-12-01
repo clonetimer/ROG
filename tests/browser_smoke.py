@@ -89,6 +89,14 @@ def main() -> None:
             history_button.click()
             page.wait_for_function("() => document.querySelector('#historyList button')?.dataset.replayLoaded === 'true'")
             assert page.locator("#error").inner_text() == ""
+            downsample_check = page.evaluate("""() => {
+                const source = Array.from({length: 100000}, (_, i) => Math.sin(i / 31));
+                source[54321] = 9;
+                const reduced = downsampleMinMax(source, 1200);
+                return {length: reduced.length, hasPeak: reduced.includes(9)};
+            }""")
+            assert downsample_check["length"] <= 1200
+            assert downsample_check["hasPeak"] is True
 
             # Verify UI-level pause/resume freezes simulated time, then stop
             # without creating an extra completed history record.
