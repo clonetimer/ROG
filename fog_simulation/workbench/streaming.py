@@ -163,6 +163,9 @@ def iter_workbench_frames(
         if collect_signals:
             for key, values in chunk.items():
                 all_signals[key].extend(np.asarray(values, dtype=float).tolist())
+        else:
+            # Keep only the compact per-cycle phase series for the run summary.
+            all_signals["demodulated_phase_rad"].extend(phase_estimates.tolist())
 
         emitted_cycles += cycles_this_frame
         compute_time_s = perf_counter() - frame_started
