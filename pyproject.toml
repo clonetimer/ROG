@@ -1,3 +1,7 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
 [project]
 name = "rog"
 version = "0.1.0"
@@ -17,3 +21,7 @@ dev = ["pytest", "pytest-html", "httpx"]
 
 [project.scripts]
 rog-workbench = "fog_simulation.workbench.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["fog_simulation*"]
+exclude = ["tests*", "fmea*", "assets*"]
