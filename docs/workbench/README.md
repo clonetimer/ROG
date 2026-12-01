@@ -114,3 +114,11 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - SQLite 使用 WAL journal、NORMAL synchronous 和 5 秒 busy timeout，降低历史读取与新记录写入之间的锁冲突。
 - 历史面板展示保留记录数、数据库文件大小和 WAL 文件大小；`GET /api/history/stats` 提供详细存储统计。
 - 最近 50 条记录策略控制逻辑记录数量，不等于数据库文件立即缩小；SQLite 可能保留已释放页面供后续复用。
+
+## 实时仿真分块存储
+
+- 实时 WebSocket 模式在每个数据帧计算完成后，将该帧信号独立压缩写入 SQLite 的 `run_chunks` 表；最终 `runs` 记录只保存输入、输出、指标和诊断摘要。
+- `GET /api/simulations/{run_id}/chunks?start=0&limit=100` 可分页读取原始信号块；`limit` 最大 500。
+- 历史详情接口为兼容旧工作台仍会按页重建完整信号数组，因此调用详情接口仍会产生与整条运行记录规模相当的瞬时内存占用。需要大规模回放/下载时应使用分块接口。
+- 用户主动停止或未完成的实时运行会清理已写入的临时分块；只有完整运行才写入正式历史摘要。
+- 实时增量模式不再在内存中累计高采样率的完整信号数组，仅保留小型的周期相位统计序列；批量模式仍保留完整数组响应。
