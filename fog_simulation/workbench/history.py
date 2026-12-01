@@ -28,7 +28,10 @@ def _connection():
 
 def _connect() -> sqlite3.Connection:
     DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    connection = sqlite3.connect(DB_PATH)
+    connection = sqlite3.connect(DB_PATH, timeout=5.0)
+    connection.execute("PRAGMA busy_timeout = 5000")
+    connection.execute("PRAGMA journal_mode = WAL")
+    connection.execute("PRAGMA synchronous = NORMAL")
     connection.execute(
         """CREATE TABLE IF NOT EXISTS runs (
             run_id TEXT PRIMARY KEY,
@@ -100,3 +103,25 @@ def get_run(run_id: str) -> dict[str, Any] | None:
     if row is None:
         return None
     return json.loads(gzip.decompress(row[0]).decode("utf-8"))
+
+
+
+def history_stats() -> dict[str, Any]:
+    """Return bounded-history diagnostics without loading result payloads."""
+    with _connection() as connection:
+        count = int(connection.execute("SELECT COUNT(*) FROM runs").fetchone()[0])
+        total_samples = int(connection.execute("SELECT COALESCE(SUM(sample_count), 0) FROM runs").fetchone()[0])
+        page_count = int(connection.execute("PRAGMA page_count").fetchone()[0])
+        page_size = int(connection.execute("PRAGMA page_size").fetchone()[0])
+        wal_path = Path(str(DB_PATH) + "-wal")
+        shm_path = Path(str(DB_PATH) + "-shm")
+    return {
+        "run_count": count,
+        "max_history_runs": MAX_HISTORY_RUNS,
+        "stored_sample_count": total_samples,
+        "database_size_bytes": DB_PATH.stat().st_size if DB_PATH.exists() else 0,
+        "allocated_page_bytes": page_count * page_size,
+        "wal_size_bytes": wal_path.stat().st_size if wal_path.exists() else 0,
+        "shm_size_bytes": shm_path.stat().st_size if shm_path.exists() else 0,
+        "journal_mode": "wal",
+    }
