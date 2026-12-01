@@ -139,3 +139,11 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - 服务重启时，API startup recovery 会清理仍标记为 `running` 的会话及其 chunk，避免崩溃遗留孤儿分块。
 - 用户主动停止时立即清理 chunk 和会话标记。
 - 恢复策略采用“未完成运行不保留为成功历史”；不会尝试从中断点续算，因为随机数状态、滤波器状态和解调器状态尚未持久化为可恢复检查点。
+
+
+## 分块历史回放与数据库完整性
+
+- 历史列表点击实时仿真记录时，先读取轻量摘要 `/api/simulations/{run_id}/summary`，再通过 `/api/simulations/{run_id}/chunks` 每页最多 20 块地读取信号。
+- 回放页面不再请求旧的完整详情 JSON；数据块按页传输，组装完成后交给现有曲线渲染器。当前浏览器仍会在回放结束后持有完整曲线数组，尚未实现视窗化/降采样绘图。
+- `GET /api/history/integrity` 返回 SQLite `PRAGMA integrity_check`、外键检查、孤立 chunk 数和未完成会话数。
+- 历史状态栏显示数据库完整性状态；该检查会扫描 SQLite 数据页，适合诊断/验收，不建议在每个高频帧上调用。
