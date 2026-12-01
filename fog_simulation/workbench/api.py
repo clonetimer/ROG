@@ -134,6 +134,7 @@ async def realtime_simulation(websocket: WebSocket):
     try:
         payload = await websocket.receive_json()
         request = RealtimeStartRequest.model_validate(payload)
+        await websocket.send_json({"type": "preparing", "device_state": "running", "note": "正在计算 FOG 数值模型并准备数据帧…"})
         result = await asyncio.to_thread(_execute_simulation, request.simulation)
         signals = result["signals"]
         sample_rate = float(result["input"]["sampling_rate_hz"])
