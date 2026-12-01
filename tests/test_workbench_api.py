@@ -124,3 +124,55 @@ def test_simulation_history_lists_and_replays_saved_result():
 def test_simulation_history_returns_404_for_unknown_run():
     response = client.get("/api/simulations/not-a-run")
     assert response.status_code == 404
+
+
+
+def test_realtime_websocket_streams_frames_and_persists_completed_run():
+    with client.websocket_connect("/ws/realtime") as websocket:
+        websocket.send_json({
+            "simulation": {
+                "duration_s": 0.02,
+                "angular_velocity_rad_s": 0.05,
+                "noise_level": 0,
+                "random_seed": 12,
+            },
+            "playback_speed": 10,
+        })
+        started = websocket.receive_json()
+        assert started["type"] == "started"
+        frame = websocket.receive_json()
+        assert frame["type"] == "frame"
+        assert frame["progress"] == 1.0
+        completed = websocket.receive_json()
+        assert completed["type"] == "completed"
+        assert completed["device_state"] == "complete"
+
+    history_response = client.get("/api/simulations")
+    assert history_response.status_code == 200
+    assert history_response.json()["items"][0]["run_id"] == completed["run_id"]
+
+
+def test_realtime_websocket_supports_pause_resume_and_stop():
+    with client.websocket_connect("/ws/realtime") as websocket:
+        websocket.send_json({
+            "simulation": {
+                "duration_s": 0.3,
+                "angular_velocity_rad_s": 0.05,
+                "noise_level": 0,
+                "random_seed": 13,
+            },
+            "playback_speed": 1,
+        })
+        assert websocket.receive_json()["type"] == "started"
+        assert websocket.receive_json()["type"] == "frame"
+        websocket.send_json({"action": "pause"})
+        paused = websocket.receive_json()
+        assert paused == {"type": "state", "device_state": "paused"}
+        websocket.send_json({"action": "resume"})
+        resumed = websocket.receive_json()
+        assert resumed == {"type": "state", "device_state": "running"}
+        assert websocket.receive_json()["type"] == "frame"
+        websocket.send_json({"action": "stop"})
+        stopped = websocket.receive_json()
+        assert stopped["type"] == "stopped"
+        assert stopped["device_state"] == "stopped"
