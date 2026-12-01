@@ -19,8 +19,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest", "pytest-html", "httpx"]
 
-[project.optional-dependencies.browser]
-dependencies = ["playwright>=1.50"]
+browser = ["playwright>=1.50"]
 
 [project.scripts]
 rog-workbench = "fog_simulation.workbench.cli:main"
