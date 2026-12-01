@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
+from fog_simulation.workbench.history import get_run, list_runs, save_run
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
@@ -70,6 +71,19 @@ def defaults():
     return config.get_config_dict()
 
 
+@app.get("/api/simulations")
+def simulations(limit: int = 50):
+    return {"items": list_runs(limit)}
+
+
+@app.get("/api/simulations/{run_id}")
+def simulation_detail(run_id: str):
+    result = get_run(run_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Simulation run not found")
+    return result
+
+
 @app.post("/api/simulations")
 def run_simulation(request: SimulationRequest):
     try:
@@ -93,6 +107,7 @@ def run_simulation(request: SimulationRequest):
             ),
             config,
         )
+        save_run(result)
         return result
     except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
