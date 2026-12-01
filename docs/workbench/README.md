@@ -107,3 +107,10 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - 帧节奏偏差：服务端相邻帧发送起点间隔减去目标仿真帧墙钟时长。
 - 浏览器帧处理耗时：浏览器收到 WebSocket 消息后，执行本帧 UI 更新与绘图的同步耗时。
 - 这些指标分别观察计算、服务端发送节奏和浏览器处理，不构成严格的端到端单向网络时延测量。
+
+
+## SQLite 并发与空间观测
+
+- SQLite 使用 WAL journal、NORMAL synchronous 和 5 秒 busy timeout，降低历史读取与新记录写入之间的锁冲突。
+- 历史面板展示保留记录数、数据库文件大小和 WAL 文件大小；`GET /api/history/stats` 提供详细存储统计。
+- 最近 50 条记录策略控制逻辑记录数量，不等于数据库文件立即缩小；SQLite 可能保留已释放页面供后续复用。
