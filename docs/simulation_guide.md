@@ -89,7 +89,7 @@
 #### 4.2.3 相位调制器参数
 
 - **modulation_frequency**：调制频率，单位：Hz，默认：1000
-- **modulation_amplitude**：调制幅度，单位：rad，默认：π/2
+- **modulation_amplitude**：调制幅度，单位：rad，默认：1.0 rad（R1 双通道同步解调默认值）
 - **modulation_type**：调制类型，可选：'square'或'sine'，默认：'square'
 
 #### 4.2.4 解调器参数
@@ -99,9 +99,9 @@
 
 #### 4.2.5 仿真参数
 
-- **duration**：仿真时长，单位：s，默认：1.0
-- **angular_velocity**：角速度，单位：rad/s，默认：1.0
-- **noise_level**：噪声水平，默认：0.01
+- **duration**：仿真时长，单位：s，默认：0.01
+- **angular_velocity**：角速度，单位：rad/s，默认：0.1
+- **noise_level**：噪声水平，默认：0.1
 
 ### 4.3 配置文件格式
 
