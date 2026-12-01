@@ -112,6 +112,8 @@ def iter_workbench_frames(
     run_id = str(uuid4())
     created_at = datetime.now(timezone.utc).isoformat()
     emitted_cycles = 0
+    phase_sum = 0.0
+    phase_count = 0
 
     while emitted_cycles < total_cycles:
         frame_started = perf_counter()
@@ -164,8 +166,9 @@ def iter_workbench_frames(
             for key, values in chunk.items():
                 all_signals[key].extend(np.asarray(values, dtype=float).tolist())
         else:
-            # Keep only the compact per-cycle phase series for the run summary.
-            all_signals["demodulated_phase_rad"].extend(phase_estimates.tolist())
+            # Constant-memory phase summary; individual estimates live in SQLite chunks.
+            phase_sum += float(np.sum(phase_estimates))
+            phase_count += int(phase_estimates.size)
 
         emitted_cycles += cycles_this_frame
         compute_time_s = perf_counter() - frame_started
@@ -230,7 +233,7 @@ def iter_workbench_frames(
         },
         "signals": all_signals if collect_signals else {},
         "output": {
-            "demodulated_phase_rad": float(np.mean(all_signals["demodulated_phase_rad"])),
+            "demodulated_phase_rad": (phase_sum / phase_count if not collect_signals and phase_count else float(np.mean(all_signals["demodulated_phase_rad"]))),
             "demodulator_output_kind": "phase_estimate_per_modulation_cycle",
             "demodulation_sample_rate_hz": fm,
             "sagnac_scale_factor_rad_per_rad_s": scale_factor,
