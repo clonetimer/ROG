@@ -150,6 +150,8 @@ async def realtime_simulation(websocket: WebSocket):
             "device_state": "running",
             "note": "软件仿真数据按仿真时间流式推送；不是硬件在环或实物实时采集。",
         })
+        command_task = asyncio.create_task(websocket.receive_json())
+        stopped = False
         for start in range(0, total, frame_size):
             stop = min(total, start + frame_size)
             latest_demod = max(0, min(
@@ -170,7 +172,41 @@ async def realtime_simulation(websocket: WebSocket):
                 "device_state": "running",
             })
             simulated_frame_s = (stop - start) / sample_rate
-            await asyncio.sleep(simulated_frame_s / request.playback_speed)
+            done, _ = await asyncio.wait(
+                {command_task},
+                timeout=simulated_frame_s / request.playback_speed,
+            )
+            if done:
+                command = command_task.result()
+                command_task = asyncio.create_task(websocket.receive_json())
+                action = command.get("action")
+                if action == "stop":
+                    stopped = True
+                    break
+                if action == "pause":
+                    await websocket.send_json({"type": "state", "device_state": "paused"})
+                    while True:
+                        command = await command_task
+                        command_task = asyncio.create_task(websocket.receive_json())
+                        action = command.get("action")
+                        if action == "stop":
+                            stopped = True
+                            break
+                        if action == "resume":
+                            await websocket.send_json({"type": "state", "device_state": "running"})
+                            break
+                    if stopped:
+                        break
+        command_task.cancel()
+        if stopped:
+            await websocket.send_json({
+                "type": "stopped",
+                "run_id": result["run_id"],
+                "progress": stop / total,
+                "device_state": "stopped",
+            })
+            await websocket.close(code=1000)
+            return
         save_run(result)
         await websocket.send_json({
             "type": "completed",
