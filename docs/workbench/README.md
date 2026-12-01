@@ -147,3 +147,12 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - 回放页面不再请求旧的完整详情 JSON；数据块按页传输，组装完成后交给现有曲线渲染器。当前浏览器仍会在回放结束后持有完整曲线数组，尚未实现视窗化/降采样绘图。
 - `GET /api/history/integrity` 返回 SQLite `PRAGMA integrity_check`、外键检查、孤立 chunk 数和未完成会话数。
 - 历史状态栏显示数据库完整性状态；该检查会扫描 SQLite 数据页，适合诊断/验收，不建议在每个高频帧上调用。
+
+
+## 历史信号流式 CSV 导出
+
+- 每条历史记录旁提供 CSV 导出链接：`GET /api/simulations/{run_id}/export.csv`。
+- 对实时分块记录，服务端按 100 个 chunk 一页读取，逐页生成 CSV 文本块并交给 StreamingResponse，不在浏览器构造完整 CSV 字符串。
+- 对旧版批量仿真记录，保留兼容导出；由于旧数据原本以完整数组存储，服务端需要先读取该历史数组，再逐行编码。
+- CSV 导出字段包括时间、输入角速度、Sagnac 相位、调制相位、干涉光功率、噪声功率和滤波功率。
+- 流式传输降低浏览器 CSV 字符串的额外内存峰值，但网络下载客户端仍会按浏览器下载管理器策略缓存/落盘。
