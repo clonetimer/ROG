@@ -186,7 +186,7 @@ def test_incremental_stream_yields_cycle_aligned_frames_before_final_result():
     )
     first = next(iterator)
     assert first["type"] == "frame"
-    assert first["progress"] == pytest.approx(0.25)
+    assert first["progress"] == pytest.approx(0.05)
     assert len(first["time_s"]) == 100
     assert len(first["estimated_angular_velocity_rad_s"]) == 10
 
@@ -201,7 +201,7 @@ def test_incremental_stream_yields_cycle_aligned_frames_before_final_result():
     assert final is not None
     assert final["diagnostics"]["execution_mode"] == "incremental_cycle_aligned"
     assert final["diagnostics"]["filter_mode"] == "causal_sos_stateful"
-    assert final["diagnostics"]["frame_count"] == 2
+    assert final["diagnostics"]["frame_count"] == 20
     assert len(final["signals"]["time_s"]) == 2000
     assert sum(len(frame["time_s"]) for frame in frames) == 2000
     assert final["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
