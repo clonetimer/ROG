@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import subprocess
 import sys
+import json
 from fog_simulation.config.config import FOGConfig
 
 class TestFOGMain:
