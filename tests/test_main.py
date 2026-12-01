@@ -100,7 +100,7 @@ class TestFOGMain:
         
         # 验证结果文件生成
         result_file = os.path.join(self.temp_dir, "simulation_result.json")
-        assert os.path.exists(result_file), f"结果文件未生成: {result_file}"
+        assert os.path.exists(result_file), f"结果文件未生成: {result_file}"\n\n        with open(result_file, "r", encoding="utf-8") as f:\n            saved = json.load(f)\n        assert saved["simulation_params"]["angular_velocity"] == 1.0\n        assert saved["simulation_params"]["angular_velocity_type"] == "constant"
     
     def test_main_with_all_options(self):
         """
