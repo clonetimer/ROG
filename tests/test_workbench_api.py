@@ -149,11 +149,16 @@ def test_realtime_websocket_streams_frames_and_persists_completed_run():
         assert frame["compute_time_ms"] > 0
         assert frame["simulated_frame_time_ms"] > 0
         assert frame["compute_realtime_factor"] > 0
+        assert frame["server_previous_send_ms"] >= 0
+        assert frame["server_frame_interval_ms"] is None or frame["server_frame_interval_ms"] >= 0
         completed = websocket.receive_json()
         assert completed["type"] == "completed"
         assert completed["device_state"] == "complete"
         assert completed["execution_mode"] == "incremental_cycle_aligned"
         assert completed["diagnostics"]["filter_mode"] == "causal_sos_stateful"
+        assert completed["stream_transport"]["frame_count"] == 1
+        assert completed["stream_transport"]["frame_send_ms_mean"] >= 0
+        assert "excludes browser render" in completed["stream_transport"]["scope"]
 
     history_response = client.get("/api/simulations")
     assert history_response.status_code == 200
