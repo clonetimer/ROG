@@ -256,7 +256,9 @@ def run_fog_simulation(config, args):
             simulation_result = {
                 'simulation_params': {
                     'duration': duration,
-                    'angular_velocity': float(base_angular_velocity),\n                    'angular_velocity_type': angular_velocity_type,\n                    'sine_frequency': float(sine_frequency) if angular_velocity_type == 'sine' else None,
+                    'angular_velocity': float(base_angular_velocity),
+                    'angular_velocity_type': angular_velocity_type,
+                    'sine_frequency': float(sine_frequency) if angular_velocity_type == 'sine' else None,
                     'sampling_rate': sampling_rate,
                     'noise_level': noise_level
                 },
