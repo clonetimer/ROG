@@ -7,7 +7,6 @@
 import argparse
 import logging
 import os
-import sys
 import json
 import time
 import numpy as np
@@ -35,22 +34,16 @@ def parse_arguments():
     Returns:
         argparse.Namespace: 命令行参数
     """
-    # Windows CI and redirected terminals may default to cp1252/cp936.
-    # argparse help contains Chinese text; force a deterministic UTF-8 stream.
-    for stream in (sys.stdout, sys.stderr):
-        if hasattr(stream, "reconfigure"):
-            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
-
-    parser = argparse.ArgumentParser(description='光纤陀螺（FOG）仿真系统')
-    parser.add_argument('--config', type=str, default=None, help='配置文件路径')
-    parser.add_argument('--duration', type=float, default=None, help='仿真时长（秒）')
-    parser.add_argument('--angular_velocity', type=float, default=None, help='角速度（rad/s）')
+    parser = argparse.ArgumentParser(description='Fiber Optic Gyroscope (FOG) Simulation')
+    parser.add_argument('--config', type=str, default=None, help='Path to configuration JSON')
+    parser.add_argument('--duration', type=float, default=None, help='Simulation duration in seconds')
+    parser.add_argument('--angular_velocity', type=float, default=None, help='Input angular velocity in rad/s')
     parser.add_argument('--angular_velocity_type', type=str, default='constant', choices=['constant', 'sine'], 
-                        help='角速度类型：constant（常值）或sine（正弦）')
-    parser.add_argument('--sine_frequency', type=float, default=10, help='正弦角速度的频率（Hz），仅当angular_velocity_type为sine时有效')
-    parser.add_argument('--output_dir', type=str, default='output', help='输出目录')
-    parser.add_argument('--visualize', action='store_true', help='可视化结果')
-    parser.add_argument('--save_data', action='store_true', help='保存仿真数据')
+                        help='Angular-rate profile: constant or sine')
+    parser.add_argument('--sine_frequency', type=float, default=10, help='Sine input frequency in Hz')
+    parser.add_argument('--output_dir', type=str, default='output', help='Directory for outputs')
+    parser.add_argument('--visualize', action='store_true', help='Generate plots')
+    parser.add_argument('--save_data', action='store_true', help='Save simulation data as JSON')
     
     return parser.parse_args()
 
