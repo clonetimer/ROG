@@ -1,9 +1,16 @@
+import pytest
 from fastapi.testclient import TestClient
 
 from fog_simulation.workbench.api import app
+from fog_simulation.workbench import history
 
 
 client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def isolated_history(tmp_path, monkeypatch):
+    monkeypatch.setattr(history, "DB_PATH", tmp_path / "history.sqlite3")
 
 
 def test_health_endpoint_reports_native_engine():
@@ -91,3 +98,29 @@ def test_simulation_endpoint_rejects_mismatched_modulation_frequency():
         },
     )
     assert response.status_code == 422
+
+
+def test_simulation_history_lists_and_replays_saved_result():
+    response = client.post(
+        "/api/simulations",
+        json={
+            "duration_s": 0.02,
+            "angular_velocity_rad_s": 0.25,
+            "noise_level": 0,
+            "random_seed": 2,
+        },
+    )
+    assert response.status_code == 200
+    run = response.json()
+    history_response = client.get("/api/simulations")
+    assert history_response.status_code == 200
+    assert history_response.json()["items"][0]["run_id"] == run["run_id"]
+
+    replay = client.get(f"/api/simulations/{run['run_id']}")
+    assert replay.status_code == 200
+    assert replay.json()["signals"]["time_s"] == run["signals"]["time_s"]
+
+
+def test_simulation_history_returns_404_for_unknown_run():
+    response = client.get("/api/simulations/not-a-run")
+    assert response.status_code == 404
