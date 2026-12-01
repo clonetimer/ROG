@@ -53,9 +53,9 @@ button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-colu
 <div class="chart"><h3>输入角速度</h3><canvas id="c1"></canvas></div>
 <div class="chart"><h3>干涉光强 / 含噪信号 / 滤波信号</h3><canvas id="c2"></canvas></div>
 <div class="note" id="metric-note">性能稳定性指标将在具备经过验证的连续角速度解调序列后开放；当前不会将单次解调结果误报为 Allan 指标。</div>
-<div class="sub" id="runinfo"></div></section></div></main>
+<div class="sub" id="runinfo"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="jsonExport" type="button" disabled>导出 JSON</button><button id="csvExport" type="button" disabled>导出 CSV</button></div></section></div></main>
 <script>
-const $=id=>document.getElementById(id);
+const $=id=>document.getElementById(id);let lastResult=null;\nfunction download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function draw(canvas,series){const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=190,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
 const vals=series.flatMap(s=>s.data).filter(Number.isFinite);if(!vals.length)return;let lo=Math.min(...vals),hi=Math.max(...vals);if(lo===hi){lo-=1;hi+=1}const pad=12;
 ctx.strokeStyle='#e8ecf2';ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad+(h-2*pad)*i/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}
@@ -64,9 +64,11 @@ async function init(){try{const r=await fetch('/api/health');if(!r.ok)throw Erro
 $('run').onclick=async()=>{const btn=$('run');btn.disabled=true;btn.textContent='仿真运行中…';$('error').textContent='';
 try{const seed=$('seed').value;const mf=Number($('modfreq').value);const payload={duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed),sagnac_params:{wavelength:Number($('wavelength').value),fiber_length:Number($('fiber').value),coil_area:Number($('area').value),num_turns:Number($('turns').value)},interferometer_params:{input_power:Number($('power').value),coupling_ratio:Number($('coupling').value),loss:Number($('loss').value)},modulator_params:{modulation_frequency:mf,modulation_amplitude:Number($('modamp').value),modulation_type:$('modtype').value},demodulator_params:{modulation_frequency:mf,sampling_rate:Number($('samplerate').value)}};
 const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');
-$('phase').textContent=Number(data.signals.sagnac_phase_rad[0]).toExponential(4);$('demod').textContent=Number(data.output.demodulated_phase_rad).toFixed(6);$('samples').textContent=data.input.sample_count.toLocaleString();
+lastResult=data;$('jsonExport').disabled=false;$('csvExport').disabled=false;$('phase').textContent=Number(data.signals.sagnac_phase_rad[0]).toExponential(4);$('demod').textContent=Number(data.output.demodulated_phase_rad).toFixed(6);$('samples').textContent=data.input.sample_count.toLocaleString();
 draw($('c1'),[{data:data.signals.angular_velocity_rad_s}]);draw($('c2'),[{data:data.signals.interference_power_w},{data:data.signals.noisy_power_w},{data:data.signals.filtered_power_w}]);
 $('runinfo').textContent='运行编号：'+data.run_id+' · '+data.created_at+' · 采样率 '+data.input.sampling_rate_hz+' Hz';
 }catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
+$('jsonExport').onclick=()=>{if(lastResult)download('rog-'+lastResult.run_id+'.json',JSON.stringify(lastResult,null,2),'application/json')};
+$('csvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,keys=['time_s','angular_velocity_rad_s','sagnac_phase_rad','modulated_phase_rad','interference_power_w','noisy_power_w','filtered_power_w'];const rows=[keys.join(',')];for(let i=0;i<s.time_s.length;i++)rows.push(keys.map(k=>s[k][i]).join(','));download('rog-'+lastResult.run_id+'.csv',rows.join('\\n'),'text/csv;charset=utf-8')};
 init();
 </script></body></html>
