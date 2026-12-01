@@ -7,6 +7,7 @@
 import argparse
 import logging
 import os
+import sys
 import json
 import time
 import numpy as np
@@ -34,6 +35,12 @@ def parse_arguments():
     Returns:
         argparse.Namespace: 命令行参数
     """
+    # Windows CI and redirected terminals may default to cp1252/cp936.
+    # argparse help contains Chinese text; force a deterministic UTF-8 stream.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="backslashreplace")
+
     parser = argparse.ArgumentParser(description='光纤陀螺（FOG）仿真系统')
     parser.add_argument('--config', type=str, default=None, help='配置文件路径')
     parser.add_argument('--duration', type=float, default=None, help='仿真时长（秒）')
