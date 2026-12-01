@@ -83,6 +83,12 @@ def main() -> None:
             assert int(page.locator("#c1").get_attribute("data-sample-count")) == 1000
             assert page.locator(".device-workbench").get_attribute("data-state") == "complete"
             assert page.locator("#fogDeviceSvg").evaluate("(svg) => svg.animationsPaused()")
+            page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('DB 完整')")
+            history_button = page.locator("#historyList button").first
+            assert history_button.count() == 1
+            history_button.click()
+            page.wait_for_function("() => document.querySelector('#historyList button').textContent.includes('已加载')")
+            assert page.locator("#error").inner_text() == ""
 
             # Verify UI-level pause/resume freezes simulated time, then stop
             # without creating an extra completed history record.
