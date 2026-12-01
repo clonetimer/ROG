@@ -172,3 +172,89 @@ class Demodulator:
             self.modulation_frequency = modulation_frequency
         if sampling_rate is not None:
             self.sampling_rate = sampling_rate
+
+
+    def demodulate_phase_series(
+        self,
+        signal,
+        time,
+        input_power,
+        modulation_amplitude,
+        modulation_type="square",
+        min_samples_per_cycle=8,
+    ):
+        """Estimate one Sagnac phase value per complete modulation cycle.
+
+        The estimator is calibrated against the actual phase-modulation waveform:
+        square-wave modulation uses a square-wave synchronous reference; sine
+        modulation uses its fundamental Fourier coefficient (J1). The output
+        is a sampled phase series, not yet a calibrated angular-rate series.
+        """
+        from scipy.special import j1
+
+        signal = np.asarray(signal, dtype=float)
+        time = np.asarray(time, dtype=float)
+        if signal.ndim != 1 or time.ndim != 1 or signal.size != time.size:
+            raise ValueError("signal and time must be one-dimensional arrays of equal length")
+        if signal.size < min_samples_per_cycle:
+            raise ValueError("signal is too short for synchronous demodulation")
+        if not np.all(np.isfinite(signal)) or not np.all(np.isfinite(time)):
+            raise ValueError("signal and time must contain only finite values")
+        if not np.isfinite(input_power) or input_power <= 0:
+            raise ValueError("input_power must be finite and positive")
+        if not np.isfinite(modulation_amplitude) or modulation_amplitude <= 0:
+            raise ValueError("modulation_amplitude must be finite and positive")
+        if modulation_type not in {"square", "sine"}:
+            raise ValueError("modulation_type must be 'square' or 'sine'")
+
+        dt = np.diff(time)
+        if dt.size == 0 or np.any(dt <= 0):
+            raise ValueError("time must be strictly increasing")
+        sampling_rate = 1.0 / float(np.median(dt))
+        samples_per_cycle_float = sampling_rate / self.modulation_frequency
+        samples_per_cycle = int(round(samples_per_cycle_float))
+        if samples_per_cycle < min_samples_per_cycle:
+            raise ValueError(
+                f"at least {min_samples_per_cycle} samples per modulation cycle are required"
+            )
+        if not np.isclose(samples_per_cycle_float, samples_per_cycle, rtol=0, atol=1e-6):
+            raise ValueError(
+                "sampling_rate / modulation_frequency must be an integer for cycle-synchronous demodulation"
+            )
+
+        if modulation_type == "square":
+            calibration = float(np.sin(modulation_amplitude))
+            if abs(calibration) < 1e-6:
+                raise ValueError("square-wave modulation amplitude is not observable")
+        else:
+            calibration = float(j1(modulation_amplitude))
+            if abs(calibration) < 1e-6:
+                raise ValueError("sine modulation amplitude is near a J1 calibration zero")
+
+        phase_estimates = []
+        time_centers = []
+        complete_cycles = signal.size // samples_per_cycle
+        for cycle in range(complete_cycles):
+            start = cycle * samples_per_cycle
+            stop = start + samples_per_cycle
+            block_signal = signal[start:stop]
+            block_time = time[start:stop]
+            centered = block_signal - np.mean(block_signal)
+
+            if modulation_type == "square":
+                reference = np.sign(
+                    np.sin(2 * np.pi * self.modulation_frequency * block_time)
+                )
+            else:
+                reference = np.sin(
+                    2 * np.pi * self.modulation_frequency * block_time
+                )
+
+            correlation = float(np.mean(centered * reference))
+            normalized = -2.0 * correlation / (input_power * calibration)
+            phase_estimates.append(float(np.arcsin(np.clip(normalized, -1.0, 1.0))))
+            time_centers.append(float(np.mean(block_time)))
+
+        if not phase_estimates:
+            raise ValueError("no complete modulation cycle is available")
+        return np.asarray(time_centers), np.asarray(phase_estimates)
