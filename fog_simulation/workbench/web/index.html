@@ -19,9 +19,96 @@ button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-colu
 .note{font-size:12px;line-height:1.6;color:#7b5b16;background:#fff8e7;padding:12px;border-radius:8px;margin-top:12px}
 #error{color:#b42318;font-size:13px;white-space:pre-wrap;margin-top:10px}
 @media(max-width:800px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
+
+.modebar{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px;padding:12px 16px;background:#102637;border:1px solid #294655;border-radius:10px;color:#e7f2f8}.modebar strong{display:block;font-size:14px}.modebar span{display:block;color:#91adbd;font-size:12px;margin-top:4px}.mode-switch{display:flex;gap:6px}.mode-switch button{width:auto;margin:0;background:transparent;border:1px solid #426171;color:#c4d8e1;padding:8px 14px}.mode-switch button.active{background:#087b73;border-color:#28b9a9;color:white}
+.device-workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,.9fr);border:1px solid #294655;border-radius:11px;overflow:hidden;margin-bottom:16px;background:#102637;color:#e7f2f8}.device-stage{padding:14px 16px 10px;min-width:0}.device-stage-head,.device-stage-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}.device-stage-head{margin-bottom:10px}.device-stage-head strong{display:block;font-size:15px}.device-stage-head span:not(.device-state){display:block;color:#8eacbc;font-size:11px;margin-top:3px}.device-stage svg{width:100%;height:auto;display:block;border-radius:9px;border:1px solid #274555}.device-stage-foot{font-size:12px;color:#a4bdca;padding-top:9px}.device-inventory{border-left:1px solid #294655;padding:18px 16px}.device-inventory h2{font-size:17px;margin:0 0 5px}.device-inventory>p{font-size:12px;color:#9bb4c2;margin:0 0 14px}.device-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.device-card{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:65px;margin:0;padding:8px;background:#142e40;border:1px solid #345365;color:#e6f2f7;border-radius:7px}.device-card:hover,.device-card.selected{border-color:#5bc9bb;background:#183d4b}.device-card span:last-child{min-width:0}.device-card b{display:block;font-size:12px}.device-card small{font-size:10px;color:#9cb5c2;line-height:1.4}.device-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:7px;background:#24495b;color:#83d7cc;font-size:23px}.coil-icon{color:#f0c875}.device-description{margin-top:12px;padding:11px;background:#0c2130;border:1px solid #294655;border-radius:7px}.device-description b{font-size:13px}.device-description p{font-size:11px;line-height:1.6;color:#a7bfca;margin:5px 0 0}.device-part{transition:opacity .2s,filter .2s}.device-part.dimmed{opacity:.28}.device-part.highlight{filter:drop-shadow(0 0 7px #65d8c7)}.device-state{font-size:11px;border-radius:20px;padding:5px 10px;background:#233e4c;color:#adc3ce;white-space:nowrap}.device-state.running{background:#075b50;color:#a4f2df}.device-state.paused{background:#654b1b;color:#ffe1a1}.device-state.complete{background:#1d563e;color:#a9efbf}.device-state.error{background:#642e34;color:#ffc0c4}.light-pulse{opacity:.25}.device-workbench[data-state="running"] .light-pulse{opacity:1}.device-workbench[data-state="running"] [data-part="source"],.device-workbench[data-state="running"] [data-part="modulator"],.device-workbench[data-state="running"] [data-part="detector"],.device-workbench[data-state="running"] [data-part="processor"]{filter:drop-shadow(0 0 7px #65d8c7)}.device-workbench[data-state="paused"] .light-pulse{opacity:.4}.realtime-panel{border:1px solid #294655;border-radius:10px;padding:16px;background:#102637;color:#e7f2f8;margin-bottom:16px}.realtime-head{display:flex;justify-content:space-between;align-items:center}.realtime-head h2{margin:0 0 4px;font-size:16px}.realtime-head p,.realtime-note{font-size:12px;color:#9bb4c2;margin:0}.realtime-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.realtime-controls button{width:auto;margin:0;padding:9px 13px}.realtime-controls button:disabled{opacity:.4}.realtime-controls label{font-size:12px;color:#a9c1cc;display:flex;align-items:center;gap:6px}.realtime-controls select{width:auto;padding:8px;background:#18384a;color:#e7f2f8;border-color:#456476}.progress-wrap{flex:1;min-width:160px}.progress-wrap>div{display:flex;justify-content:space-between;font-size:11px;color:#a9c1cc}.progress-wrap progress{width:100%;height:7px;accent-color:#42c8b2}.realtime-values{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.realtime-values>div{padding:10px;background:#0b2231;border:1px solid #294655;border-radius:7px}.realtime-values span{display:block;font-size:11px;color:#8faebb}.realtime-values b{display:block;font-size:15px;margin-top:5px;font-variant-numeric:tabular-nums}.realtime-note{line-height:1.6;padding-top:5px}
+@media(max-width:850px){.device-workbench{grid-template-columns:1fr}.device-inventory{border-left:0;border-top:1px solid #294655}.device-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.modebar{align-items:flex-start;flex-direction:column;gap:10px}.device-stage{padding:10px}.device-inventory{padding:12px}.realtime-values{grid-template-columns:1fr 1fr}.realtime-controls{align-items:stretch}.progress-wrap{flex-basis:100%}.device-grid{grid-template-columns:1fr 1fr}}
 </style></head>
 <body><main class="shell">
-<header><div><h1>ROG · 光纤陀螺仿真工作台</h1><div class="sub">FOG Simulation Workbench · 本地真实仿真</div></div><div class="status" id="health">正在连接仿真内核</div></header>
+<header><div><h1>ROG · 光纤陀螺仿真工作台</h1><div class="sub">FOG Simulation Workbench · 光路结构 / 动态仿真 / 信号分析</div></div><div class="status" id="health">正在连接仿真内核</div></header>
+<div class="modebar"><div><strong>仿真模式</strong><span id="modeHint">离线计算完整记录，查看信号与解调结果</span></div><div class="mode-switch"><button id="batchModeBtn" class="active" type="button">批量仿真</button><button id="realtimeModeBtn" type="button">实时仿真</button></div></div>
+<section class="device-workbench">
+ <div class="device-stage">
+  <div class="device-stage-head"><div><strong>光纤陀螺设备结构</strong><span>结构示意 · 非比例工程装配图</span></div><span id="deviceState" class="device-state idle">待机</span></div>
+  <svg id="fogDeviceSvg" viewBox="0 0 820 430" role="img" aria-label="光纤陀螺设备结构示意，包含光源、耦合器、相位调制器、光纤敏感环、探测器和信号处理单元">
+   <defs>
+    <linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#142c40"/><stop offset="1" stop-color="#081927"/></linearGradient>
+    <linearGradient id="coilFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b86a"/><stop offset=".5" stop-color="#8d713c"/><stop offset="1" stop-color="#d8c17d"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   </defs>
+   <rect x="0" y="0" width="820" height="430" rx="10" fill="url(#stageBg)"/>
+   <g opacity=".18" stroke="#8fb5c8" stroke-width="1"><path d="M20 350H800M20 380H800M20 410H800M100 330V420M200 330V420M300 330V420M400 330V420M500 330V420M600 330V420M700 330V420"/></g>
+   <g class="device-part" data-part="source">
+    <rect x="42" y="65" width="145" height="76" rx="10" fill="#203e51" stroke="#5b8297" stroke-width="2"/>
+    <circle cx="73" cy="103" r="15" fill="#f2c66b" stroke="#ffe5a2" stroke-width="2"/><path d="M73 83V75M73 131V123M53 103H45M101 103H93" stroke="#f2c66b" stroke-width="2"/>
+    <text x="124" y="98" text-anchor="middle" fill="#e7f2f8" font-size="17">宽带光源</text><text x="124" y="121" text-anchor="middle" fill="#9db8c8" font-size="11">光功率输入</text>
+   </g>
+   <g class="device-part" data-part="coupler">
+    <rect x="260" y="74" width="120" height="70" rx="9" fill="#244b5d" stroke="#6c9eaa" stroke-width="2"/>
+    <path d="M281 95L300 109L281 123M300 109L322 90M300 109L322 128" fill="none" stroke="#8ed6d0" stroke-width="3"/>
+    <text x="347" y="103" text-anchor="middle" fill="#e7f2f8" font-size="15">耦合器</text><text x="347" y="123" text-anchor="middle" fill="#9db8c8" font-size="10">分光 / 合束</text>
+   </g>
+   <g class="device-part" data-part="modulator">
+    <rect x="260" y="292" width="135" height="72" rx="9" fill="#263c58" stroke="#819bb8" stroke-width="2"/>
+    <path d="M278 331H290L299 313L309 346L319 323L329 331H343" fill="none" stroke="#7fc5f2" stroke-width="2.5"/>
+    <text x="366" y="321" text-anchor="middle" fill="#e7f2f8" font-size="14">相位调制器</text><text x="366" y="342" text-anchor="middle" fill="#9db8c8" font-size="10">周期相位调制</text>
+   </g>
+   <g class="device-part" data-part="detector">
+    <rect x="628" y="74" width="145" height="70" rx="9" fill="#253f51" stroke="#7293a6" stroke-width="2"/>
+    <circle cx="655" cy="108" r="13" fill="#4a7182" stroke="#9bc6d2" stroke-width="2"/><path d="M655 89V127M636 108H674" stroke="#a7d9e4" stroke-width="1.5"/>
+    <text x="718" y="103" text-anchor="middle" fill="#e7f2f8" font-size="14">光电探测器</text><text x="718" y="123" text-anchor="middle" fill="#9db8c8" font-size="10">光强 → 电信号</text>
+   </g>
+   <g class="device-part" data-part="processor">
+    <rect x="628" y="292" width="145" height="72" rx="9" fill="#263c58" stroke="#819bb8" stroke-width="2"/>
+    <rect x="644" y="309" width="29" height="29" rx="4" fill="#42657a" stroke="#8fb6c6"/><path d="M650 324H667M658 316V332" stroke="#b8dce6" stroke-width="2"/>
+    <text x="723" y="320" text-anchor="middle" fill="#e7f2f8" font-size="13">解调处理</text><text x="723" y="341" text-anchor="middle" fill="#9db8c8" font-size="10">相位 / 角速度估计</text>
+   </g>
+   <g class="device-part" data-part="coil">
+    <ellipse cx="490" cy="220" rx="125" ry="112" fill="#102b3b" stroke="#607d88" stroke-width="3"/>
+    <ellipse cx="490" cy="220" rx="106" ry="94" fill="none" stroke="url(#coilFill)" stroke-width="19"/>
+    <ellipse cx="490" cy="220" rx="91" ry="80" fill="none" stroke="#f0d28a" stroke-width="2" opacity=".6"/>
+    <path d="M380 179C410 105 568 102 600 183" fill="none" stroke="#e9c878" stroke-width="5" opacity=".8"/>
+    <text x="490" y="215" text-anchor="middle" fill="#f5e6bd" font-size="18" font-weight="600">光纤敏感环</text>
+    <text x="490" y="240" text-anchor="middle" fill="#c6b98f" font-size="12">双向传播 · Sagnac 相位差</text>
+    <circle class="light-pulse pulse-cw" r="7" fill="#65f2d6" filter="url(#glow)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M490 108 A112 112 0 1 1 489.9 108"/></circle>
+    <circle class="light-pulse pulse-ccw" r="7" fill="#ffca72" filter="url(#glow)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M490 332 A112 112 0 1 1 490.1 332"/></circle>
+   </g>
+   <g fill="none" stroke="#5b9bb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M187 103H260"/><path d="M380 108H430V108"/><path d="M380 108H390V151Q390 164 406 164H490"/>
+    <path d="M395 328H410V312H490V332"/><path d="M615 108H628"/><path d="M700 144V292"/>
+   </g>
+   <g fill="none" stroke="#6ddbc9" stroke-width="2" stroke-dasharray="7 8" opacity=".85"><path d="M188 103H260"/><path d="M380 108H410V150H490"/><path d="M615 108H628"/></g>
+   <g class="device-part" data-part="electronics">
+    <rect x="42" y="292" width="145" height="72" rx="9" fill="#203e51" stroke="#5b8297" stroke-width="2"/>
+    <path d="M61 314H82V342H61ZM91 314H112V342H91" fill="none" stroke="#8ed6d0" stroke-width="2"/>
+    <text x="147" y="320" text-anchor="middle" fill="#e7f2f8" font-size="13">驱动与采集</text><text x="147" y="341" text-anchor="middle" fill="#9db8c8" font-size="10">调制时钟 / ADC</text>
+   </g>
+   <path d="M187 328H260" stroke="#6c9eaa" stroke-width="2" stroke-dasharray="4 5"/>
+   <text x="30" y="400" fill="#8eafbf" font-size="12">光路：光源 → 耦合器 → 双向光纤环 → 耦合器 → 探测器 → 解调</text>
+  </svg>
+  <div class="device-stage-foot"><span id="simClock">仿真时间 0.000 s</span><span id="liveRate">估计角速度 — rad/s</span></div>
+ </div>
+ <aside class="device-inventory">
+  <h2>设备与功能单元</h2><p>选择设备查看其作用与当前运行状态</p>
+  <div class="device-grid">
+   <button type="button" class="device-card selected" data-device="coil"><span class="device-icon coil-icon">◎</span><span><b>光纤敏感环</b><small>感知旋转 / Sagnac 效应</small></span></button>
+   <button type="button" class="device-card" data-device="source"><span class="device-icon source-icon">✧</span><span><b>光源</b><small>提供入射光功率</small></span></button>
+   <button type="button" class="device-card" data-device="coupler"><span class="device-icon">◇</span><span><b>光纤耦合器</b><small>分光与反向合束</small></span></button>
+   <button type="button" class="device-card" data-device="modulator"><span class="device-icon">∿</span><span><b>相位调制器</b><small>产生周期调制</small></span></button>
+   <button type="button" class="device-card" data-device="detector"><span class="device-icon">◉</span><span><b>光电探测器</b><small>光强转换为电信号</small></span></button>
+   <button type="button" class="device-card" data-device="processor"><span class="device-icon">▦</span><span><b>解调处理单元</b><small>相位估计与角速度恢复</small></span></button>
+   <button type="button" class="device-card" data-device="electronics"><span class="device-icon">⌁</span><span><b>驱动与采集</b><small>时钟、驱动与采样</small></span></button>
+  </div>
+  <div id="deviceDescription" class="device-description"><b>光纤敏感环</b><p>两束光沿相反方向传播，旋转引起传播相位差，形成 Sagnac 相位信号。</p></div>
+ </aside>
+</section>
+<section id="realtimePanel" class="realtime-panel hidden">
+ <div class="realtime-head"><div><h2>实时仿真控制</h2><p>设备动画与本地 FOG 仿真数据流同步；软件仿真模式，不是硬件在环。</p></div><div id="realtimeStatus" class="device-state idle">未启动</div></div>
+ <div class="realtime-controls"><button id="realtimeStart" type="button">▶ 启动实时仿真</button><button id="realtimePause" type="button" disabled>Ⅱ 暂停</button><button id="realtimeResume" type="button" disabled>▶ 继续</button><button id="realtimeStop" type="button" disabled>■ 停止</button><label>播放速度<select id="playbackSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label><div class="progress-wrap"><div><span>仿真进度</span><b id="realtimeProgressText">0%</b></div><progress id="realtimeProgress" value="0" max="1"></progress></div></div>
+ <div class="realtime-values"><div><span>仿真时间</span><b id="rtTime">0.000 s</b></div><div><span>输入角速度</span><b id="rtInput">— rad/s</b></div><div><span>解调角速度</span><b id="rtOutput">— rad/s</b></div><div><span>Sagnac 相位</span><b id="rtPhase">— rad</b></div></div>
+ <div class="realtime-note" id="realtimeNote">启动后，光纤环中的顺/逆时针光脉冲开始运动，调制器、探测器和解调单元随仿真进程更新状态。</div>
+</section>
 <div class="layout">
 <section class="panel"><h2>仿真配置</h2>
 <div class="field"><label>输入角速度模式</label><select id="kind"><option value="constant">恒定角速度</option><option value="sine">正弦变化角速度</option></select></div>
@@ -56,7 +143,23 @@ button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-colu
 <div class="note" id="metric-note">性能稳定性指标将在具备经过验证的连续角速度解调序列后开放；当前不会将单次解调结果误报为 Allan 指标。</div>
 <div class="sub" id="runinfo"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="jsonExport" type="button" disabled>导出 JSON</button><button id="csvExport" type="button" disabled>导出原始信号 CSV</button><button id="demodCsvExport" type="button" disabled>导出解调序列 CSV</button></div></section></div></main>
 <script>
-const $=id=>document.getElementById(id);let lastResult=null;
+const $=id=>document.getElementById(id);let lastResult=null;let realtimeSocket=null;let realtimePaused=false;let realtimeProgress=0;let realtimeResumeTimer=null;let realtimeFrameQueue=[];let realtimeFinal=null;
+const deviceDescriptions={coil:["光纤敏感环","两束光沿相反方向传播，旋转引起传播相位差，形成 Sagnac 相位信号。"],source:["宽带光源","为干涉光路提供入射光功率。当前模型以输入光功率作为探测光强的基准。"],coupler:["光纤耦合器","将入射光分成两路，并将反向传播的光重新合束；分光比决定干涉可见度。"],modulator:["相位调制器","按设定频率与波形施加周期相位调制，为同步解调提供参考。"],detector:["光电探测器","将干涉光强转换为电信号；当前仿真以光功率序列作为探测输出。"],processor:["解调处理单元","按调制周期同步估计相位，再通过 Sagnac 标度因数恢复角速度。"],electronics:["驱动与采集","提供调制参考时钟和采样时间基准，连接调制、探测与数字解调。"]};
+function setDeviceState(state){const box=document.querySelector('.device-workbench');box.dataset.state=state;const labels={idle:'待机',running:'运行中',paused:'已暂停',complete:'已完成',error:'异常',stopped:'已停止'};const el=$('deviceState');el.textContent=labels[state]||state;el.className='device-state '+state;$('realtimeStatus').textContent=labels[state]||state;$('realtimeStatus').className='device-state '+state;const svg=$('fogDeviceSvg');if(state==='paused')svg.pauseAnimations?.();else if(state==='running')svg.unpauseAnimations?.();if(state==='idle'||state==='stopped'||state==='complete'||state==='error')svg.pauseAnimations?.()}
+function selectDevice(key){document.querySelectorAll('.device-card').forEach(b=>b.classList.toggle('selected',b.dataset.device===key));document.querySelectorAll('.device-part').forEach(g=>{g.classList.toggle('highlight',g.dataset.part===key);g.classList.toggle('dimmed',g.dataset.part!==key)});const [name,desc]=deviceDescriptions[key];$('deviceDescription').innerHTML='<b>'+name+'</b><p>'+desc+'</p>'}
+document.querySelectorAll('.device-card').forEach(b=>b.onclick=()=>selectDevice(b.dataset.device));selectDevice('coil');
+function setMode(mode){const realtime=mode==='realtime';$('batchModeBtn').classList.toggle('active',!realtime);$('realtimeModeBtn').classList.toggle('active',realtime);$('modeHint').textContent=realtime?'按仿真时间流式推送信号，驱动设备动画和实时遥测':'离线计算完整记录，查看信号与解调结果';$('realtimePanel').classList.toggle('hidden',!realtime);$('run').textContent=realtime?'运行批量仿真':'运行真实仿真'}
+$('batchModeBtn').onclick=()=>setMode('batch');$('realtimeModeBtn').onclick=()=>setMode('realtime');
+function buildPayload(){const seed=$('seed').value,mf=Number($('modfreq').value);return {duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed),sagnac_params:{wavelength:Number($('wavelength').value),fiber_length:Number($('fiber').value),coil_area:Number($('area').value),num_turns:Number($('turns').value)},interferometer_params:{input_power:Number($('power').value),coupling_ratio:Number($('coupling').value),loss:Number($('loss').value)},modulator_params:{modulation_frequency:mf,modulation_amplitude:Number($('modamp').value),modulation_type:$('modtype').value},demodulator_params:{modulation_frequency:mf,sampling_rate:Number($('samplerate').value)}}}
+function updateRealtimeFrame(frame){realtimeProgress=frame.progress;$('realtimeProgress').value=frame.progress;$('realtimeProgressText').textContent=(frame.progress*100).toFixed(1)+'%';$('rtTime').textContent=Number(frame.sim_time_s).toFixed(3)+' s';const last=frame.angular_velocity_rad_s.at(-1);$('rtInput').textContent=Number(last).toFixed(6)+' rad/s';const demod=frame.estimated_angular_velocity_rad_s;const out=demod.length?demod[demod.length-1]:NaN;$('rtOutput').textContent=Number.isFinite(out)?out.toFixed(6)+' rad/s':'解调中';$('rtPhase').textContent=Number(frame.sagnac_phase_rad.at(-1)).toFixed(5)+' rad';$('simClock').textContent='仿真时间 '+Number(frame.sim_time_s).toFixed(3)+' s';$('liveRate').textContent=Number.isFinite(out)?'估计角速度 '+out.toFixed(5)+' rad/s':'估计角速度 解调中';selectDevice('coil');draw($('c1'),[{data:frame.angular_velocity_rad_s}]);draw($('c2'),[{data:frame.interference_power_w},{data:frame.noisy_power_w},{data:frame.filtered_power_w}]);draw($('c3'),[{data:demod}])}
+function setRealtimeButtons(state){$('realtimeStart').disabled=state==='running'||state==='paused';$('realtimePause').disabled=state!=='running';$('realtimeResume').disabled=state!=='paused';$('realtimeStop').disabled=!['running','paused'].includes(state)}
+async function startRealtime(){if(realtimeSocket&&realtimeSocket.readyState===WebSocket.OPEN)return;const proto=location.protocol==='https:'?'wss':'ws';realtimeSocket=new WebSocket(proto+'://'+location.host+'/ws/realtime');setRealtimeButtons('running');setDeviceState('running');$('realtimeProgress').value=0;$('realtimeProgressText').textContent='0%';$('realtimeNote').textContent='正在连接仿真内核…';realtimeSocket.onopen=()=>realtimeSocket.send(JSON.stringify({simulation:buildPayload(),playback_speed:Number($('playbackSpeed').value)}));realtimeSocket.onmessage=event=>{const msg=JSON.parse(event.data);if(msg.type==='started'){$('realtimeNote').textContent=msg.note;lastRealtimeRunId=msg.run_id}else if(msg.type==='frame'){if(!realtimePaused)updateRealtimeFrame(msg);else realtimeFrameQueue.push(msg)}else if(msg.type==='completed'){realtimeFinal=msg;setDeviceState('complete');setRealtimeButtons('complete');$('realtimeNote').textContent='仿真完成 · 运行编号 '+msg.run_id;refreshHistory()}else if(msg.type==='error'){$('realtimeNote').textContent=msg.detail;setDeviceState('error');setRealtimeButtons('error')}};realtimeSocket.onerror=()=>{$('realtimeNote').textContent='实时连接失败，请检查本地仿真服务';setDeviceState('error');setRealtimeButtons('error')};realtimeSocket.onclose=()=>{if(['running','paused'].includes(document.querySelector('.device-workbench').dataset.state)){setDeviceState('stopped');setRealtimeButtons('stopped')}}}
+let lastRealtimeRunId=null;
+$('realtimeStart').onclick=startRealtime;
+$('realtimePause').onclick=()=>{realtimePaused=true;setDeviceState('paused');setRealtimeButtons('paused');$('realtimeNote').textContent='已暂停；继续后恢复后续数据帧。'};
+$('realtimeResume').onclick=()=>{realtimePaused=false;setDeviceState('running');setRealtimeButtons('running');while(realtimeFrameQueue.length)updateRealtimeFrame(realtimeFrameQueue.shift());$('realtimeNote').textContent='仿真继续运行。'};
+$('realtimeStop').onclick=()=>{if(realtimeSocket){realtimeSocket.close();realtimeSocket=null}realtimeFrameQueue=[];setDeviceState('stopped');setRealtimeButtons('stopped');$('realtimeNote').textContent='已停止当前实时会话；已发送的数据可查看，未完成任务不会写入历史。'};
+
 function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
 function draw(canvas,series){const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=190,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
 const vals=series.flatMap(s=>s.data).filter(Number.isFinite);if(!vals.length)return;let lo=Math.min(...vals),hi=Math.max(...vals);if(lo===hi){lo-=1;hi+=1}const pad=12;
@@ -66,10 +169,8 @@ function renderResult(data){lastResult=data;$('jsonExport').disabled=false;$('cs
 async function refreshHistory(){try{const r=await fetch('/api/simulations?limit=20');const data=await r.json();const host=$('historyList');host.innerHTML='';if(!data.items.length){host.textContent='暂无历史仿真';return}data.items.forEach(item=>{const b=document.createElement('button');b.type='button';b.style.cssText='width:auto;margin:4px 6px 4px 0;background:#eef2fa;color:#2457d6;font-size:11px;padding:7px 9px';b.textContent=item.created_at+' · '+item.angular_velocity_type+' · '+item.sample_count+' 点';b.onclick=async()=>{const detail=await fetch('/api/simulations/'+encodeURIComponent(item.run_id));if(detail.ok)renderResult(await detail.json())};host.appendChild(b)})}catch(e){$('historyList').textContent='历史记录读取失败：'+e.message}}
 async function init(){try{const r=await fetch('/api/health');if(!r.ok)throw Error();$('health').textContent='仿真内核已连接'}catch{$('health').textContent='服务未连接'}}
 $('run').onclick=async()=>{const btn=$('run');btn.disabled=true;btn.textContent='仿真运行中…';$('error').textContent='';
-try{const seed=$('seed').value;const mf=Number($('modfreq').value);const payload={duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed),sagnac_params:{wavelength:Number($('wavelength').value),fiber_length:Number($('fiber').value),coil_area:Number($('area').value),num_turns:Number($('turns').value)},interferometer_params:{input_power:Number($('power').value),coupling_ratio:Number($('coupling').value),loss:Number($('loss').value)},modulator_params:{modulation_frequency:mf,modulation_amplitude:Number($('modamp').value),modulation_type:$('modtype').value},demodulator_params:{modulation_frequency:mf,sampling_rate:Number($('samplerate').value)}};
-const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');
-renderResult(data);refreshHistory();
-}catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
+try{const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildPayload())});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');renderResult(data);refreshHistory();}
+catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
 $('jsonExport').onclick=()=>{if(lastResult)download('rog-'+lastResult.run_id+'.json',JSON.stringify(lastResult,null,2),'application/json')};
 $('csvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,keys=['time_s','angular_velocity_rad_s','sagnac_phase_rad','modulated_phase_rad','interference_power_w','noisy_power_w','filtered_power_w'];const rows=[keys.join(',')];for(let i=0;i<s.time_s.length;i++)rows.push(keys.map(k=>s[k][i]).join(','));download('rog-'+lastResult.run_id+'.csv',rows.join(String.fromCharCode(10)),'text/csv;charset=utf-8')};
 $('demodCsvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,rows=['time_s,phase_rad,estimated_angular_velocity_rad_s'];for(let i=0;i<s.demodulation_time_s.length;i++)rows.push([s.demodulation_time_s[i],s.demodulated_phase_rad[i],s.estimated_angular_velocity_rad_s[i]].join(','));download('rog-'+lastResult.run_id+'-demodulation.csv',rows.join(String.fromCharCode(10)),'text/csv;charset=utf-8')};
