@@ -70,6 +70,6 @@ draw($('c1'),[{data:data.signals.angular_velocity_rad_s}]);draw($('c2'),[{data:d
 $('runinfo').textContent='运行编号：'+data.run_id+' · '+data.created_at+' · 采样率 '+data.input.sampling_rate_hz+' Hz';
 }catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
 $('jsonExport').onclick=()=>{if(lastResult)download('rog-'+lastResult.run_id+'.json',JSON.stringify(lastResult,null,2),'application/json')};
-$('csvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,keys=['time_s','angular_velocity_rad_s','sagnac_phase_rad','modulated_phase_rad','interference_power_w','noisy_power_w','filtered_power_w'];const rows=[keys.join(',')];for(let i=0;i<s.time_s.length;i++)rows.push(keys.map(k=>s[k][i]).join(','));download('rog-'+lastResult.run_id+'.csv',rows.join('\n'),'text/csv;charset=utf-8')};
+$('csvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,keys=['time_s','angular_velocity_rad_s','sagnac_phase_rad','modulated_phase_rad','interference_power_w','noisy_power_w','filtered_power_w'];const rows=[keys.join(',')];for(let i=0;i<s.time_s.length;i++)rows.push(keys.map(k=>s[k][i]).join(','));download('rog-'+lastResult.run_id+'.csv',rows.join(String.fromCharCode(10)),'text/csv;charset=utf-8')};
 init();
 </script></body></html>
