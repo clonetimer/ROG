@@ -79,3 +79,14 @@ python tests/browser_smoke.py
 ```
 
 该自动化浏览器验收不替代 Windows 桌面真人走查。
+
+
+## 实时性能测量
+
+安装项目后，可从仓库根目录运行可重复的增量仿真计算基准：
+
+```bash
+python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 --playback-speed 1
+```
+
+报告包括帧计算耗时 P50/P95/最大值、计算实时倍率、样本吞吐率、仿真实际完整周期时长和 Python 跟踪分配峰值。该基准只测数值计算与 Python 跟踪分配，不包含 WebSocket 网络、浏览器绘图或操作系统完整进程 RSS。CI 会运行 0.2 秒短基准，便于在 Linux 与 Windows 上留存对照日志。
