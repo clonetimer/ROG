@@ -264,3 +264,40 @@ def database_integrity_check() -> dict[str, Any]:
         "orphan_chunk_count": orphan_chunks,
         "incomplete_session_count": incomplete_sessions,
     }
+
+def get_run_window(run_id: str, start_sample: int, end_sample: int) -> list[dict[str, Any]]:
+    """Read only chunks overlapping a half-open sample interval."""
+    start_sample = max(0, int(start_sample))
+    end_sample = max(start_sample, int(end_sample))
+    with _connection() as connection:
+        rows = connection.execute(
+            """SELECT chunk_index, start_sample, sample_count, chunk_gzip
+               FROM run_chunks
+               WHERE run_id = ? AND start_sample < ? AND start_sample + sample_count > ?
+               ORDER BY chunk_index""",
+            (run_id, end_sample, start_sample),
+        ).fetchall()
+    output = []
+    for row in rows:
+        signals = json.loads(gzip.decompress(row[3]).decode("utf-8"))
+        offset_start = max(0, start_sample - row[1])
+        offset_end = min(row[2], end_sample - row[1])
+        sliced = {}
+        for key, values in signals.items():
+            if isinstance(values, list):
+                if key == "demodulation_time_s" or key == "demodulated_phase_rad" or key == "estimated_angular_velocity_rad_s":
+                    # Demodulated data are one value per modulation cycle.
+                    cycle_start = offset_start // max(1, len(signals.get("time_s", [])) // max(1, len(values)))
+                    cycle_end = (offset_end + max(1, len(signals.get("time_s", [])) // max(1, len(values))) - 1) // max(1, len(signals.get("time_s", [])) // max(1, len(values)))
+                    sliced[key] = values[cycle_start:cycle_end]
+                else:
+                    sliced[key] = values[offset_start:offset_end]
+            else:
+                sliced[key] = values
+        output.append({
+            "chunk_index": row[0],
+            "start_sample": row[1] + offset_start,
+            "sample_count": max(0, offset_end - offset_start),
+            "signals": sliced,
+        })
+    return output
