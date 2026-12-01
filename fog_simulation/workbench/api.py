@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import append_run_chunk, chunk_count, cleanup_interrupted_sessions, delete_run_chunks, get_run, get_run_chunks, history_stats, list_runs, run_exists, save_run
+from fog_simulation.workbench.history import append_run_chunk, chunk_count, cleanup_interrupted_sessions, database_integrity_check, delete_run_chunks, get_run, get_run_chunks, get_run_summary, history_stats, list_runs, run_exists, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -102,6 +102,19 @@ def health():
 @app.get("/api/defaults")
 def defaults():
     return FOGConfig().get_config_dict()
+
+
+@app.get("/api/history/integrity")
+def history_integrity():
+    return database_integrity_check()
+
+
+@app.get("/api/simulations/{run_id}/summary")
+def simulation_summary(run_id: str):
+    result = get_run_summary(run_id)
+    if result is None:
+        raise HTTPException(status_code=404, detail="Simulation run not found")
+    return result
 
 
 @app.get("/api/history/stats")
