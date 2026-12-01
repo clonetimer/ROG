@@ -170,3 +170,40 @@ def test_workbench_rejects_input_rate_above_demodulated_rate_nyquist():
                 noise_level=0,
             )
         )
+
+
+def test_incremental_stream_yields_cycle_aligned_frames_before_final_result():
+    from fog_simulation.workbench.streaming import iter_workbench_frames
+
+    iterator = iter_workbench_frames(
+        WorkbenchRunRequest(
+            duration_s=0.2,
+            angular_velocity_rad_s=0.05,
+            noise_level=0,
+            random_seed=21,
+        ),
+        frame_cycles=10,
+    )
+    first = next(iterator)
+    assert first["type"] == "frame"
+    assert first["progress"] == pytest.approx(0.25)
+    assert len(first["time_s"]) == 100
+    assert len(first["estimated_angular_velocity_rad_s"]) == 10
+
+    frames = [first]
+    final = None
+    for item in iterator:
+        if item["type"] == "frame":
+            frames.append(item)
+        elif item["type"] == "result":
+            final = item["result"]
+
+    assert final is not None
+    assert final["diagnostics"]["execution_mode"] == "incremental_cycle_aligned"
+    assert final["diagnostics"]["filter_mode"] == "causal_sos_stateful"
+    assert final["diagnostics"]["frame_count"] == 2
+    assert len(final["signals"]["time_s"]) == 2000
+    assert sum(len(frame["time_s"]) for frame in frames) == 2000
+    assert final["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
+        [0.05] * 200, abs=1e-6
+    )
