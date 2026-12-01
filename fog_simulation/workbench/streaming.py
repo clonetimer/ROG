@@ -170,6 +170,7 @@ def iter_workbench_frames(
         compute_realtime_factor = simulated_frame_time_s / compute_time_s if compute_time_s > 0 else 0.0
         yield {
             "type": "frame",
+            "run_id": run_id,
             "progress": emitted_cycles / total_cycles,
             "compute_time_ms": compute_time_s * 1000.0,
             "simulated_frame_time_ms": simulated_frame_time_s * 1000.0,
