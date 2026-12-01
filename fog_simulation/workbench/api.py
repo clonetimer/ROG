@@ -258,6 +258,15 @@ async def realtime_simulation(websocket: WebSocket):
             return
         if result is None:
             raise RuntimeError("incremental simulation ended without a result")
+        stream_transport = {
+            "frame_send_ms_mean": sum(send_durations_ms) / len(send_durations_ms) if send_durations_ms else 0.0,
+            "frame_send_ms_max": max(send_durations_ms, default=0.0),
+            "pacing_lag_ms_mean": sum(pacing_lags_ms) / len(pacing_lags_ms) if pacing_lags_ms else 0.0,
+            "pacing_lag_ms_max_abs": max((abs(value) for value in pacing_lags_ms), default=0.0),
+            "frame_count": len(send_durations_ms),
+            "scope": "server-side websocket send and frame pacing; excludes browser render",
+        }
+        result["diagnostics"]["stream_transport"] = stream_transport
         save_run(result)
         await websocket.send_json({
             "type": "completed",
@@ -265,14 +274,7 @@ async def realtime_simulation(websocket: WebSocket):
             "output": result["output"],
             "metrics": result["metrics"],
             "diagnostics": result["diagnostics"],
-            "stream_transport": {
-                "frame_send_ms_mean": sum(send_durations_ms) / len(send_durations_ms) if send_durations_ms else 0.0,
-                "frame_send_ms_max": max(send_durations_ms, default=0.0),
-                "pacing_lag_ms_mean": sum(pacing_lags_ms) / len(pacing_lags_ms) if pacing_lags_ms else 0.0,
-                "pacing_lag_ms_max_abs": max((abs(value) for value in pacing_lags_ms), default=0.0),
-                "frame_count": len(send_durations_ms),
-                "scope": "server-side websocket send and frame pacing; excludes browser render",
-            },
+            "stream_transport": stream_transport,
             "device_state": "complete",
             "execution_mode": "incremental_cycle_aligned",
         })
