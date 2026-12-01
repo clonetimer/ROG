@@ -87,6 +87,7 @@ def save_run(result: dict[str, Any]) -> None:
                )""",
             (MAX_HISTORY_RUNS,),
         )
+        connection.execute("DELETE FROM run_chunks WHERE run_id NOT IN (SELECT run_id FROM runs)")
         connection.commit()
 
 
@@ -116,9 +117,15 @@ def get_run(run_id: str) -> dict[str, Any] | None:
     result = json.loads(gzip.decompress(row[0]).decode("utf-8"))
     if result.get("diagnostics", {}).get("storage_mode") == "chunked_sqlite":
         signals = {key: [] for key in SIGNAL_KEYS}
-        for chunk in get_run_chunks(run_id, limit=500):
-            for key in SIGNAL_KEYS:
-                signals[key].extend(chunk["signals"].get(key, []))
+        next_chunk = 0
+        while True:
+            chunks = get_run_chunks(run_id, start_chunk=next_chunk, limit=500)
+            if not chunks:
+                break
+            for chunk in chunks:
+                for key in SIGNAL_KEYS:
+                    signals[key].extend(chunk["signals"].get(key, []))
+            next_chunk = chunks[-1]["chunk_index"] + 1
         result["signals"] = signals
     return result
 
