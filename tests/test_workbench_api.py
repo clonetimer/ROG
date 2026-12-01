@@ -179,3 +179,26 @@ def test_realtime_websocket_supports_pause_resume_and_stop():
         stopped = websocket.receive_json()
         assert stopped["type"] == "stopped"
         assert stopped["device_state"] == "stopped"
+
+
+
+def test_realtime_stop_does_not_persist_partial_run():
+    with client.websocket_connect("/ws/realtime") as websocket:
+        websocket.send_json({
+            "simulation": {
+                "duration_s": 0.3,
+                "angular_velocity_rad_s": 0.05,
+                "noise_level": 0,
+                "random_seed": 14,
+            },
+            "playback_speed": 1,
+        })
+        assert websocket.receive_json()["type"] == "preparing"
+        assert websocket.receive_json()["type"] == "started"
+        assert websocket.receive_json()["type"] == "frame"
+        websocket.send_json({"action": "stop"})
+        stopped = websocket.receive_json()
+        assert stopped["type"] == "stopped"
+        assert stopped["device_state"] == "stopped"
+
+    assert client.get("/api/simulations").json()["items"] == []
