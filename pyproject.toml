@@ -16,4 +16,4 @@ dependencies = [
 dev = ["pytest", "pytest-html", "httpx"]
 
 [project.scripts]
-rog-workbench = "uvicorn:main"
+rog-workbench = "fog_simulation.workbench.cli:main"
