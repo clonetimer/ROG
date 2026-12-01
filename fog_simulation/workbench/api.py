@@ -1,20 +1,20 @@
 """Local FastAPI entry point for the ROG workbench."""
 from __future__ import annotations
 
+import asyncio
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.responses import FileResponse
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
 from fog_simulation.workbench.history import get_run, list_runs, save_run
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
-
-app = FastAPI(title="ROG FOG Simulation Workbench", version="0.1.0")
+app = FastAPI(title="ROG FOG Simulation Workbench", version="0.2.0")
 
 
 class SagnacParameters(BaseModel):
@@ -55,6 +55,33 @@ class SimulationRequest(BaseModel):
     demodulator_params: DemodulatorParameters = Field(default_factory=DemodulatorParameters)
 
 
+class RealtimeStartRequest(BaseModel):
+    simulation: SimulationRequest
+    playback_speed: float = Field(default=1.0, ge=0.25, le=10.0)
+
+
+def _execute_simulation(request: SimulationRequest) -> dict:
+    config = FOGConfig()
+    config.sagnac_params.update(request.sagnac_params.model_dump())
+    config.interferometer_params.update(request.interferometer_params.model_dump())
+    config.modulator_params.update(request.modulator_params.model_dump())
+    config.demodulator_params.update(request.demodulator_params.model_dump())
+    if config.modulator_params["modulation_frequency"] != config.demodulator_params["modulation_frequency"]:
+        raise ValueError("调制器与解调器的调制频率必须一致")
+    return run_workbench_simulation(
+        WorkbenchRunRequest(
+            duration_s=request.duration_s,
+            angular_velocity_rad_s=request.angular_velocity_rad_s,
+            angular_velocity_type=request.angular_velocity_type,
+            sine_frequency_hz=request.sine_frequency_hz,
+            noise_level=request.noise_level,
+            low_pass_cutoff_hz=request.low_pass_cutoff_hz,
+            random_seed=request.random_seed,
+        ),
+        config,
+    )
+
+
 @app.get("/", include_in_schema=False)
 def index():
     return FileResponse(WEB_DIR / "index.html")
@@ -62,13 +89,12 @@ def index():
 
 @app.get("/api/health")
 def health():
-    return {"status": "ok", "engine": "ROG native FOG modules"}
+    return {"status": "ok", "engine": "ROG native FOG modules", "realtime_stream": True}
 
 
 @app.get("/api/defaults")
 def defaults():
-    config = FOGConfig()
-    return config.get_config_dict()
+    return FOGConfig().get_config_dict()
 
 
 @app.get("/api/simulations")
@@ -87,29 +113,78 @@ def simulation_detail(run_id: str):
 @app.post("/api/simulations")
 def run_simulation(request: SimulationRequest):
     try:
-        config = FOGConfig()
-        config.sagnac_params.update(request.sagnac_params.model_dump())
-        config.interferometer_params.update(request.interferometer_params.model_dump())
-        config.modulator_params.update(request.modulator_params.model_dump())
-        config.demodulator_params.update(request.demodulator_params.model_dump())
-        # Modulator and demodulator must use the same modulation reference frequency.
-        if config.modulator_params["modulation_frequency"] != config.demodulator_params["modulation_frequency"]:
-            raise ValueError("调制器与解调器的调制频率必须一致")
-        result = run_workbench_simulation(
-            WorkbenchRunRequest(
-                duration_s=request.duration_s,
-                angular_velocity_rad_s=request.angular_velocity_rad_s,
-                angular_velocity_type=request.angular_velocity_type,
-                sine_frequency_hz=request.sine_frequency_hz,
-                noise_level=request.noise_level,
-                low_pass_cutoff_hz=request.low_pass_cutoff_hz,
-                random_seed=request.random_seed,
-            ),
-            config,
-        )
+        result = _execute_simulation(request)
         save_run(result)
         return result
     except (ValueError, KeyError, TypeError) as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Simulation failed: {exc}") from exc
+
+
+@app.websocket("/ws/realtime")
+async def realtime_simulation(websocket: WebSocket):
+    """Stream a native FOG run to the browser on simulated-time cadence.
+
+    The numerical model is evaluated by the same native service as batch runs.
+    Its signals are then streamed in time-ordered frames for live device
+    animation and telemetry. This is software simulation playback, not HIL.
+    """
+    await websocket.accept()
+    try:
+        payload = await websocket.receive_json()
+        request = RealtimeStartRequest.model_validate(payload)
+        result = await asyncio.to_thread(_execute_simulation, request.simulation)
+        signals = result["signals"]
+        sample_rate = float(result["input"]["sampling_rate_hz"])
+        frame_duration_s = 0.05
+        frame_size = max(1, int(sample_rate * frame_duration_s))
+        total = len(signals["time_s"])
+        demod_rate_ratio = sample_rate / float(result["output"]["demodulation_sample_rate_hz"])
+        await websocket.send_json({
+            "type": "started",
+            "run_id": result["run_id"],
+            "duration_s": result["input"]["duration_s"],
+            "sample_count": total,
+            "playback_speed": request.playback_speed,
+            "device_state": "running",
+            "note": "软件仿真数据按仿真时间流式推送；不是硬件在环或实物实时采集。",
+        })
+        for start in range(0, total, frame_size):
+            stop = min(total, start + frame_size)
+            latest_demod = max(0, min(
+                len(signals["estimated_angular_velocity_rad_s"]) - 1,
+                int((stop - 1) / demod_rate_ratio),
+            ))
+            await websocket.send_json({
+                "type": "frame",
+                "progress": stop / total,
+                "sim_time_s": signals["time_s"][stop - 1],
+                "time_s": signals["time_s"][start:stop],
+                "angular_velocity_rad_s": signals["angular_velocity_rad_s"][start:stop],
+                "sagnac_phase_rad": signals["sagnac_phase_rad"][start:stop],
+                "interference_power_w": signals["interference_power_w"][start:stop],
+                "noisy_power_w": signals["noisy_power_w"][start:stop],
+                "filtered_power_w": signals["filtered_power_w"][start:stop],
+                "estimated_angular_velocity_rad_s": signals["estimated_angular_velocity_rad_s"][:latest_demod + 1],
+                "device_state": "running",
+            })
+            simulated_frame_s = (stop - start) / sample_rate
+            await asyncio.sleep(simulated_frame_s / request.playback_speed)
+        save_run(result)
+        await websocket.send_json({
+            "type": "completed",
+            "run_id": result["run_id"],
+            "output": result["output"],
+            "metrics": result["metrics"],
+            "diagnostics": result["diagnostics"],
+            "device_state": "complete",
+        })
+    except WebSocketDisconnect:
+        return
+    except (ValidationError, ValueError, KeyError, TypeError) as exc:
+        await websocket.send_json({"type": "error", "detail": str(exc), "device_state": "error"})
+        await websocket.close(code=1008)
+    except Exception as exc:
+        await websocket.send_json({"type": "error", "detail": f"Realtime simulation failed: {exc}", "device_state": "error"})
+        await websocket.close(code=1011)
