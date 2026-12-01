@@ -184,6 +184,7 @@ async def realtime_simulation(websocket: WebSocket):
         send_durations_ms = []
         pacing_lags_ms = []
         run_id = None
+        started = False
 
         while True:
             item = await asyncio.to_thread(_next_stream_item, iterator)
@@ -205,7 +206,8 @@ async def realtime_simulation(websocket: WebSocket):
                     "estimated_angular_velocity_rad_s",
                 )},
             )
-            if run_id is None:
+            if not started:
+                started = True
                 await websocket.send_json({
                     "type": "started",
                     "run_id": run_id,
