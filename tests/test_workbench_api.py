@@ -138,6 +138,8 @@ def test_realtime_websocket_streams_frames_and_persists_completed_run():
             },
             "playback_speed": 10,
         })
+        preparing = websocket.receive_json()
+        assert preparing["type"] == "preparing"
         started = websocket.receive_json()
         assert started["type"] == "started"
         frame = websocket.receive_json()
@@ -163,6 +165,7 @@ def test_realtime_websocket_supports_pause_resume_and_stop():
             },
             "playback_speed": 1,
         })
+        assert websocket.receive_json()["type"] == "preparing"
         assert websocket.receive_json()["type"] == "started"
         assert websocket.receive_json()["type"] == "frame"
         websocket.send_json({"action": "pause"})
