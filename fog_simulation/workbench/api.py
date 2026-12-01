@@ -134,6 +134,7 @@ def _next_stream_item(iterator):
 async def realtime_simulation(websocket: WebSocket):
     """Incrementally compute cycle-aligned FOG frames and stream them to UI."""
     await websocket.accept()
+    command_task = None
     try:
         payload = await websocket.receive_json()
         request = RealtimeStartRequest.model_validate(payload)
@@ -159,7 +160,7 @@ async def realtime_simulation(websocket: WebSocket):
             low_pass_cutoff_hz=request.simulation.low_pass_cutoff_hz,
             random_seed=request.simulation.random_seed,
         )
-        iterator = iter_workbench_frames(workbench_request, config, frame_cycles=50)
+        iterator = iter_workbench_frames(workbench_request, config, frame_cycles=20)
         command_task = asyncio.create_task(websocket.receive_json())
         result = None
         stopped = False
@@ -239,11 +240,17 @@ async def realtime_simulation(websocket: WebSocket):
         })
         await websocket.close(code=1000)
     except WebSocketDisconnect:
+        if command_task is not None:
+            command_task.cancel()
         return
     except (ValidationError, ValueError, KeyError, TypeError) as exc:
+        if command_task is not None:
+            command_task.cancel()
         await websocket.send_json({"type": "error", "detail": str(exc), "device_state": "error"})
         await websocket.close(code=1008)
     except Exception as exc:
+        if command_task is not None:
+            command_task.cancel()
         await websocket.send_json({
             "type": "error",
             "detail": f"Realtime simulation failed: {exc}",
