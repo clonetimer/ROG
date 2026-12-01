@@ -12,11 +12,16 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import append_run_chunk, chunk_count, delete_run_chunks, get_run, get_run_chunks, history_stats, list_runs, run_exists, save_run
+from fog_simulation.workbench.history import append_run_chunk, chunk_count, cleanup_interrupted_sessions, delete_run_chunks, get_run, get_run_chunks, history_stats, list_runs, run_exists, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 app = FastAPI(title="ROG FOG Simulation Workbench", version="0.2.0")
+
+@app.on_event("startup")
+def recover_interrupted_realtime_sessions():
+    cleanup_interrupted_sessions()
+
 
 
 class SagnacParameters(BaseModel):
