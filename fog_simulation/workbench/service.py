@@ -115,6 +115,12 @@ def run_workbench_simulation(
     sagnac_phase = np.asarray(
         sagnac.calculate_phase_difference(angular_velocity), dtype=float
     )
+    if np.max(np.abs(sagnac_phase)) >= np.pi:
+        raise ValueError(
+            "Sagnac phase exceeds the unambiguous (-pi, pi) range of the current "
+            "single-channel interferometer model; reduce angular velocity or "
+            "extend the optical bias/quadrature model."
+        )
     modulated_phase = np.asarray(
         modulator.apply_modulation(sagnac_phase, time_s), dtype=float
     )
