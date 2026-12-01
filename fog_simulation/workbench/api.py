@@ -12,6 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
 from fog_simulation.workbench.history import get_run, list_runs, save_run
+from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 app = FastAPI(title="ROG FOG Simulation Workbench", version="0.2.0")
@@ -122,60 +123,75 @@ def run_simulation(request: SimulationRequest):
         raise HTTPException(status_code=500, detail=f"Simulation failed: {exc}") from exc
 
 
+def _next_stream_item(iterator):
+    try:
+        return next(iterator)
+    except StopIteration:
+        return None
+
+
 @app.websocket("/ws/realtime")
 async def realtime_simulation(websocket: WebSocket):
-    """Stream a native FOG run to the browser on simulated-time cadence.
-
-    The numerical model is evaluated by the same native service as batch runs.
-    Its signals are then streamed in time-ordered frames for live device
-    animation and telemetry. This is software simulation playback, not HIL.
-    """
+    """Incrementally compute cycle-aligned FOG frames and stream them to UI."""
     await websocket.accept()
     try:
         payload = await websocket.receive_json()
         request = RealtimeStartRequest.model_validate(payload)
-        await websocket.send_json({"type": "preparing", "device_state": "running", "note": "正在计算 FOG 数值模型并准备数据帧…"})
-        result = await asyncio.to_thread(_execute_simulation, request.simulation)
-        signals = result["signals"]
-        sample_rate = float(result["input"]["sampling_rate_hz"])
-        frame_duration_s = 0.05
-        frame_size = max(1, int(sample_rate * frame_duration_s))
-        total = len(signals["time_s"])
-        demod_rate_ratio = sample_rate / float(result["output"]["demodulation_sample_rate_hz"])
         await websocket.send_json({
-            "type": "started",
-            "run_id": result["run_id"],
-            "duration_s": result["input"]["duration_s"],
-            "sample_count": total,
-            "playback_speed": request.playback_speed,
+            "type": "preparing",
             "device_state": "running",
-            "note": "软件仿真数据按仿真时间流式推送；不是硬件在环或实物实时采集。",
+            "note": "正在初始化 FOG 模型；随后按完整调制周期增量计算。",
         })
+
+        config = FOGConfig()
+        config.sagnac_params.update(request.simulation.sagnac_params.model_dump())
+        config.interferometer_params.update(request.simulation.interferometer_params.model_dump())
+        config.modulator_params.update(request.simulation.modulator_params.model_dump())
+        config.demodulator_params.update(request.simulation.demodulator_params.model_dump())
+        if config.modulator_params["modulation_frequency"] != config.demodulator_params["modulation_frequency"]:
+            raise ValueError("调制器与解调器的调制频率必须一致")
+        workbench_request = WorkbenchRunRequest(
+            duration_s=request.simulation.duration_s,
+            angular_velocity_rad_s=request.simulation.angular_velocity_rad_s,
+            angular_velocity_type=request.simulation.angular_velocity_type,
+            sine_frequency_hz=request.simulation.sine_frequency_hz,
+            noise_level=request.simulation.noise_level,
+            low_pass_cutoff_hz=request.simulation.low_pass_cutoff_hz,
+            random_seed=request.simulation.random_seed,
+        )
+        iterator = iter_workbench_frames(workbench_request, config, frame_cycles=50)
         command_task = asyncio.create_task(websocket.receive_json())
+        result = None
         stopped = False
-        for start in range(0, total, frame_size):
-            stop = min(total, start + frame_size)
-            latest_demod = max(0, min(
-                len(signals["estimated_angular_velocity_rad_s"]) - 1,
-                int((stop - 1) / demod_rate_ratio),
-            ))
-            await websocket.send_json({
-                "type": "frame",
-                "progress": stop / total,
-                "sim_time_s": signals["time_s"][stop - 1],
-                "time_s": signals["time_s"][start:stop],
-                "angular_velocity_rad_s": signals["angular_velocity_rad_s"][start:stop],
-                "sagnac_phase_rad": signals["sagnac_phase_rad"][start:stop],
-                "interference_power_w": signals["interference_power_w"][start:stop],
-                "noisy_power_w": signals["noisy_power_w"][start:stop],
-                "filtered_power_w": signals["filtered_power_w"][start:stop],
-                "estimated_angular_velocity_rad_s": signals["estimated_angular_velocity_rad_s"][:latest_demod + 1],
-                "device_state": "running",
-            })
-            simulated_frame_s = (stop - start) / sample_rate
+        last_sim_time = 0.0
+        run_id = None
+
+        while True:
+            item = await asyncio.to_thread(_next_stream_item, iterator)
+            if item is None:
+                break
+            if item["type"] == "result":
+                result = item["result"]
+                continue
+
+            frame = item
+            if run_id is None:
+                run_id = "incremental"
+                await websocket.send_json({
+                    "type": "started",
+                    "run_id": run_id,
+                    "playback_speed": request.playback_speed,
+                    "device_state": "running",
+                    "execution_mode": "incremental_cycle_aligned",
+                    "note": "每个数据帧由刚完成的数值计算产生；不是预计算结果回放。",
+                })
+            await websocket.send_json(frame)
+            frame_duration = max(0.0, float(frame["sim_time_s"]) - last_sim_time)
+            last_sim_time = float(frame["sim_time_s"])
+
             done, _ = await asyncio.wait(
                 {command_task},
-                timeout=simulated_frame_s / request.playback_speed,
+                timeout=frame_duration / request.playback_speed,
             )
             if done:
                 command = command_task.result()
@@ -198,16 +214,19 @@ async def realtime_simulation(websocket: WebSocket):
                             break
                     if stopped:
                         break
+
         command_task.cancel()
         if stopped:
             await websocket.send_json({
                 "type": "stopped",
-                "run_id": result["run_id"],
-                "progress": stop / total,
+                "run_id": run_id,
+                "progress": frame.get("progress", 0.0),
                 "device_state": "stopped",
             })
             await websocket.close(code=1000)
             return
+        if result is None:
+            raise RuntimeError("incremental simulation ended without a result")
         save_run(result)
         await websocket.send_json({
             "type": "completed",
@@ -216,6 +235,7 @@ async def realtime_simulation(websocket: WebSocket):
             "metrics": result["metrics"],
             "diagnostics": result["diagnostics"],
             "device_state": "complete",
+            "execution_mode": "incremental_cycle_aligned",
         })
         await websocket.close(code=1000)
     except WebSocketDisconnect:
@@ -224,5 +244,9 @@ async def realtime_simulation(websocket: WebSocket):
         await websocket.send_json({"type": "error", "detail": str(exc), "device_state": "error"})
         await websocket.close(code=1008)
     except Exception as exc:
-        await websocket.send_json({"type": "error", "detail": f"Realtime simulation failed: {exc}", "device_state": "error"})
+        await websocket.send_json({
+            "type": "error",
+            "detail": f"Realtime simulation failed: {exc}",
+            "device_state": "error",
+        })
         await websocket.close(code=1011)
