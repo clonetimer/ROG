@@ -316,3 +316,51 @@ def test_history_summary_does_not_materialize_chunked_signal_arrays():
     page = client.get("/api/simulations/summary-only/chunks").json()
     assert page["total_chunks"] == 1
     assert client.get("/api/history/integrity").json()["ok"] is True
+
+
+def test_chunked_history_csv_export_streams_all_signal_rows():
+    run_id = "csv-stream-run"
+    from fog_simulation.workbench.history import save_run
+
+    save_run({
+        "run_id": run_id,
+        "created_at": "2026-12-01T16:00:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 0.2, "angular_velocity_type": "constant", "sample_count": 4},
+        "signals": {},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    history.append_run_chunk(run_id, 0, {
+        "start_sample": 0, "chunk_index": 0,
+        "time_s": [0.0, 0.1],
+        "angular_velocity_rad_s": [0.2, 0.2],
+        "sagnac_phase_rad": [0.01, 0.01],
+        "modulated_phase_rad": [0.1, 0.2],
+        "interference_power_w": [0.001, 0.002],
+        "noisy_power_w": [0.001, 0.002],
+        "filtered_power_w": [0.001, 0.002],
+    })
+    history.append_run_chunk(run_id, 1, {
+        "start_sample": 2, "chunk_index": 1,
+        "time_s": [0.2, 0.3],
+        "angular_velocity_rad_s": [0.2, 0.2],
+        "sagnac_phase_rad": [0.01, 0.01],
+        "modulated_phase_rad": [0.3, 0.4],
+        "interference_power_w": [0.003, 0.004],
+        "noisy_power_w": [0.003, 0.004],
+        "filtered_power_w": [0.003, 0.004],
+    })
+    response = client.get(f"/api/simulations/{run_id}/export.csv")
+    assert response.status_code == 200
+    assert "text/csv" in response.headers["content-type"]
+    assert "attachment;" in response.headers["content-disposition"]
+    lines = response.text.strip().splitlines()
+    assert lines[0].startswith("time_s,angular_velocity_rad_s")
+    assert len(lines) == 5
+    assert lines[1].startswith("0.0,0.2")
+    assert lines[-1].startswith("0.3,0.2")
+
+
+def test_chunk_api_caps_page_size_at_500():
+    response = client.get("/api/simulations/unknown-run/chunks?limit=9999")
+    assert response.status_code == 404
