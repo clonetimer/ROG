@@ -1,0 +1,79 @@
+"""Compressed local persistence for completed ROG workbench runs."""
+from __future__ import annotations
+
+import gzip
+import json
+import os
+import sqlite3
+from pathlib import Path
+from typing import Any
+
+DEFAULT_HOME = Path(os.environ.get("ROG_WORKBENCH_HOME", Path.home() / ".rog_workbench"))
+DB_PATH = DEFAULT_HOME / "history.sqlite3"
+
+
+def _connect() -> sqlite3.Connection:
+    DB_PATH.parent.mkdir(parents=True, exist_ok=True)
+    connection = sqlite3.connect(DB_PATH)
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS runs (
+            run_id TEXT PRIMARY KEY,
+            created_at TEXT NOT NULL,
+            status TEXT NOT NULL,
+            duration_s REAL NOT NULL,
+            angular_velocity_type TEXT NOT NULL,
+            sample_count INTEGER NOT NULL,
+            result_gzip BLOB NOT NULL
+        )"""
+    )
+    connection.commit()
+    return connection
+
+
+def save_run(result: dict[str, Any]) -> None:
+    packed = gzip.compress(
+        json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    )
+    with _connect() as connection:
+        connection.execute(
+            """INSERT OR REPLACE INTO runs
+            (run_id, created_at, status, duration_s, angular_velocity_type,
+             sample_count, result_gzip)
+            VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (
+                result["run_id"],
+                result["created_at"],
+                result["status"],
+                result["input"]["duration_s"],
+                result["input"]["angular_velocity_type"],
+                result["input"]["sample_count"],
+                packed,
+            ),
+        )
+        connection.commit()
+
+
+def list_runs(limit: int = 50) -> list[dict[str, Any]]:
+    limit = max(1, min(int(limit), 100))
+    with _connect() as connection:
+        rows = connection.execute(
+            """SELECT run_id, created_at, status, duration_s,
+                      angular_velocity_type, sample_count
+               FROM runs ORDER BY created_at DESC LIMIT ?""",
+            (limit,),
+        ).fetchall()
+    keys = (
+        "run_id", "created_at", "status", "duration_s",
+        "angular_velocity_type", "sample_count",
+    )
+    return [dict(zip(keys, row)) for row in rows]
+
+
+def get_run(run_id: str) -> dict[str, Any] | None:
+    with _connect() as connection:
+        row = connection.execute(
+            "SELECT result_gzip FROM runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+    if row is None:
+        return None
+    return json.loads(gzip.decompress(row[0]).decode("utf-8"))
