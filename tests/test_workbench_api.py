@@ -364,3 +364,28 @@ def test_chunked_history_csv_export_streams_all_signal_rows():
 def test_chunk_api_caps_page_size_at_500():
     response = client.get("/api/simulations/unknown-run/chunks?limit=9999")
     assert response.status_code == 404
+
+
+def test_legacy_batch_history_csv_export_remains_available():
+    from fog_simulation.workbench.history import save_run
+
+    run_id = "legacy-batch-csv"
+    save_run({
+        "run_id": run_id,
+        "created_at": "2026-12-01T16:10:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 0.2, "angular_velocity_type": "constant", "sample_count": 2},
+        "signals": {
+            "time_s": [0.0, 0.1],
+            "angular_velocity_rad_s": [0.1, 0.1],
+            "sagnac_phase_rad": [0.01, 0.01],
+            "modulated_phase_rad": [0.1, 0.2],
+            "interference_power_w": [0.001, 0.002],
+            "noisy_power_w": [0.001, 0.002],
+            "filtered_power_w": [0.001, 0.002],
+        },
+        "diagnostics": {"execution_mode": "batch"},
+    })
+    response = client.get(f"/api/simulations/{run_id}/export.csv")
+    assert response.status_code == 200
+    assert len(response.text.strip().splitlines()) == 3
