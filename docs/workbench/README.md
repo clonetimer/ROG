@@ -31,6 +31,8 @@ python -m fog_simulation.workbench.cli
 
 ## 当前能力
 
+- Playwright 浏览器冒烟验收覆盖设备结构选择、高亮、实时模式启动、完成、进度和动画状态；持续验收还检查暂停冻结仿真时间、继续恢复、停止不写入部分历史，并上传浏览器截图制品。
+
 - 设备结构示意：光源、耦合器、相位调制器、光纤敏感环、光电探测器、驱动采集与解调处理单元；可选择设备查看功能。
 
 - 浏览器配置角速度工况、仿真时长、噪声、滤波参数。
@@ -64,3 +66,16 @@ python -m fog_simulation.workbench.cli
 - `WS /ws/realtime`：首条消息发送仿真参数与播放速度；后续发送 `pause`、`resume`、`stop` 控制命令。
 
 交互式 API 文档可在本地服务启动后访问 `/docs`。
+
+
+## 浏览器验收
+
+CI 的 `browser-smoke` job 在 Ubuntu + Chromium 中启动真实本地服务并执行浏览器交互，截图制品名为 `rog-workbench-browser-acceptance`。本地可选安装：
+
+```bash
+python -m pip install -e ".[browser]"
+python -m playwright install chromium
+python tests/browser_smoke.py
+```
+
+该自动化浏览器验收不替代 Windows 桌面真人走查。
