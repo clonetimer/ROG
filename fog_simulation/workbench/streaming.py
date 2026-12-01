@@ -180,6 +180,7 @@ def iter_workbench_frames(
             "compute_realtime_factor": compute_realtime_factor,
             "sim_time_s": float(time_s[-1]),
             "start_sample": int(start_sample),
+            "chunk_index": int(start_sample // (samples_per_cycle * frame_cycles)),
             "time_s": time_s.tolist(),
             "angular_velocity_rad_s": rate.tolist(),
             "modulated_phase_rad": modulated.tolist(),
