@@ -295,3 +295,24 @@ def test_interrupted_realtime_session_chunks_are_cleaned_on_recovery():
     assert history.cleanup_interrupted_sessions() == 1
     assert history.chunk_count("interrupted-session") == 0
     assert history.cleanup_interrupted_sessions() == 0
+
+
+def test_history_summary_does_not_materialize_chunked_signal_arrays():
+    from fog_simulation.workbench.history import save_run
+
+    save_run({
+        "run_id": "summary-only",
+        "created_at": "2026-12-01T15:00:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 1.0, "angular_velocity_type": "constant", "sample_count": 100},
+        "signals": {"time_s": [0.0, 0.1]},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    history.append_run_chunk(
+        "summary-only", 0, {"start_sample": 0, "time_s": [0.0, 0.1]}
+    )
+    summary = client.get("/api/simulations/summary-only/summary").json()
+    assert summary["signals"] == {}
+    page = client.get("/api/simulations/summary-only/chunks").json()
+    assert page["total_chunks"] == 1
+    assert client.get("/api/history/integrity").json()["ok"] is True
