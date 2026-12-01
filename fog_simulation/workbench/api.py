@@ -44,7 +44,7 @@ class DemodulatorParameters(BaseModel):
 
 
 class SimulationRequest(BaseModel):
-    duration_s: float | None = Field(default=None, gt=0, le=60)
+    duration_s: float | None = Field(default=None, gt=0, le=600)
     angular_velocity_rad_s: float | None = Field(default=None, ge=-1000, le=1000)
     angular_velocity_type: Literal["constant", "sine"] = "constant"
     sine_frequency_hz: float = Field(default=10.0, gt=0, le=1000)
@@ -172,6 +172,7 @@ async def realtime_simulation(websocket: WebSocket):
             noise_level=request.simulation.noise_level,
             low_pass_cutoff_hz=request.simulation.low_pass_cutoff_hz,
             random_seed=request.simulation.random_seed,
+            max_sample_count=6_000_000,
         )
         iterator = iter_workbench_frames(workbench_request, config, frame_cycles=20, collect_signals=False)
         command_task = asyncio.create_task(websocket.receive_json())
