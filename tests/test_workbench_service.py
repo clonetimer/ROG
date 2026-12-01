@@ -67,3 +67,59 @@ def test_workbench_service_rejects_modulation_above_nyquist():
             WorkbenchRunRequest(duration_s=0.1, low_pass_cutoff_hz=100),
             config,
         )
+
+
+
+@pytest.mark.parametrize("modulation_type", ["square", "sine"])
+def test_cycle_synchronous_demodulator_recovers_known_phase(modulation_type):
+    import numpy as np
+
+    from fog_simulation.core.interferometer import Interferometer
+    from fog_simulation.core.modulation import Demodulator, PhaseModulator
+
+    sampling_rate = 10000
+    modulation_frequency = 1000
+    duration = 0.1
+    phase_true = 0.2
+    time = np.arange(0, duration, 1 / sampling_rate)
+    modulator = PhaseModulator(
+        modulation_frequency=modulation_frequency,
+        modulation_amplitude=np.pi / 2,
+        modulation_type=modulation_type,
+    )
+    modulated = modulator.apply_modulation(
+        np.full_like(time, phase_true), time
+    )
+    _, optical_signal = Interferometer(input_power=1e-3).generate_interference_signal(
+        modulated, duration=duration, sampling_rate=sampling_rate
+    )
+    demodulator = Demodulator(
+        modulation_frequency=modulation_frequency,
+        sampling_rate=sampling_rate,
+    )
+    centers, estimates = demodulator.demodulate_phase_series(
+        optical_signal,
+        time,
+        input_power=1e-3,
+        modulation_amplitude=np.pi / 2,
+        modulation_type=modulation_type,
+    )
+
+    assert len(centers) == 100
+    assert np.allclose(estimates, phase_true, atol=1e-6)
+
+
+def test_workbench_demodulation_returns_cycle_sampled_rate_series():
+    result = run_workbench_simulation(
+        WorkbenchRunRequest(
+            duration_s=0.1,
+            angular_velocity_rad_s=0.05,
+            noise_level=0,
+            random_seed=4,
+        )
+    )
+    assert result["output"]["demodulator_output_kind"] == "phase_estimate_per_modulation_cycle"
+    assert len(result["signals"]["estimated_angular_velocity_rad_s"]) == 100
+    assert result["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
+        [0.05] * 100, abs=1e-6
+    )
