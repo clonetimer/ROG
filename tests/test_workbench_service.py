@@ -44,7 +44,7 @@ def test_workbench_service_supports_sine_input():
 
 
 @pytest.mark.parametrize(
-    "request",
+    "run_request",
     [
         WorkbenchRunRequest(duration_s=0),
         WorkbenchRunRequest(duration_s=0.02, noise_level=-0.1),
@@ -52,9 +52,9 @@ def test_workbench_service_supports_sine_input():
         WorkbenchRunRequest(duration_s=1000, max_sample_count=100),
     ],
 )
-def test_workbench_service_rejects_invalid_or_unbounded_requests(request):
+def test_workbench_service_rejects_invalid_or_unbounded_requests(run_request):
     with pytest.raises(ValueError):
-        run_workbench_simulation(request)
+        run_workbench_simulation(run_request)
 
 
 
