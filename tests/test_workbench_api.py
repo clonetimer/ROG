@@ -213,8 +213,10 @@ def test_realtime_stop_does_not_persist_partial_run():
         stopped = websocket.receive_json()
         assert stopped["type"] == "stopped"
         assert stopped["device_state"] == "stopped"
+        stopped_run_id = stopped["run_id"]
 
     assert client.get("/api/simulations").json()["items"] == []
+    assert history.chunk_count(stopped_run_id) == 0
 
 
 
