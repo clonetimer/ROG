@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import append_run_chunk, chunk_count, cleanup_interrupted_sessions, database_integrity_check, delete_run_chunks, get_run, get_run_chunks, get_run_summary, history_stats, list_runs, run_exists, save_run
+from fog_simulation.workbench.history import append_run_chunk, chunk_count, cleanup_interrupted_sessions, database_integrity_check, delete_run_chunks, get_run, get_run_chunks, get_run_summary, get_run_window, history_stats, list_runs, run_exists, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -176,6 +176,22 @@ def export_simulation_csv(run_id: str):
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="rog-{run_id}.csv"'},
     )
+
+
+@app.get("/api/simulations/{run_id}/window")
+def simulation_window(run_id: str, start_sample: int = 0, end_sample: int = 10000):
+    if not run_exists(run_id):
+        raise HTTPException(status_code=404, detail="Simulation run not found")
+    if end_sample <= start_sample:
+        raise HTTPException(status_code=422, detail="end_sample must be greater than start_sample")
+    if end_sample - start_sample > 2_000_000:
+        raise HTTPException(status_code=422, detail="A window may contain at most 2,000,000 samples")
+    return {
+        "run_id": run_id,
+        "start_sample": start_sample,
+        "end_sample": end_sample,
+        "items": get_run_window(run_id, start_sample, end_sample),
+    }
 
 
 @app.get("/api/simulations/{run_id}/chunks")
