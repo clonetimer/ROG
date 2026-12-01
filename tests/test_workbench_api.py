@@ -146,6 +146,9 @@ def test_realtime_websocket_streams_frames_and_persists_completed_run():
         frame = websocket.receive_json()
         assert frame["type"] == "frame"
         assert frame["progress"] == 1.0
+        assert frame["compute_time_ms"] > 0
+        assert frame["simulated_frame_time_ms"] > 0
+        assert frame["compute_realtime_factor"] > 0
         completed = websocket.receive_json()
         assert completed["type"] == "completed"
         assert completed["device_state"] == "complete"
