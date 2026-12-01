@@ -194,8 +194,18 @@ async def realtime_simulation(websocket: WebSocket):
                 continue
 
             frame = item
+            run_id = frame["run_id"]
+            append_run_chunk(
+                run_id,
+                int(frame["start_sample"] // max(1, len(frame["time_s"]))),
+                {key: frame[key] for key in (
+                    "start_sample", "time_s", "angular_velocity_rad_s", "sagnac_phase_rad",
+                    "modulated_phase_rad", "interference_power_w", "noisy_power_w",
+                    "filtered_power_w", "demodulation_time_s", "demodulated_phase_rad",
+                    "estimated_angular_velocity_rad_s",
+                )},
+            )
             if run_id is None:
-                run_id = "incremental"
                 await websocket.send_json({
                     "type": "started",
                     "run_id": run_id,
@@ -270,6 +280,8 @@ async def realtime_simulation(websocket: WebSocket):
             return
         if result is None:
             raise RuntimeError("incremental simulation ended without a result")
+        result["diagnostics"]["storage_mode"] = "chunked_sqlite"
+        result["diagnostics"]["chunk_count"] = chunk_count(result["run_id"])
         stream_transport = {
             "frame_send_ms_mean": sum(send_durations_ms) / len(send_durations_ms) if send_durations_ms else 0.0,
             "frame_send_ms_max": max(send_durations_ms, default=0.0),
