@@ -189,6 +189,9 @@ def test_incremental_stream_yields_cycle_aligned_frames_before_final_result():
     assert first["progress"] == pytest.approx(0.05)
     assert len(first["time_s"]) == 100
     assert len(first["estimated_angular_velocity_rad_s"]) == 10
+    assert first["compute_time_ms"] > 0
+    assert first["simulated_frame_time_ms"] == pytest.approx(10.0)
+    assert first["compute_realtime_factor"] > 0
 
     frames = [first]
     final = None
