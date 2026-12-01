@@ -2,12 +2,14 @@
 from __future__ import annotations
 
 import asyncio
+import csv
+import io
 from time import perf_counter
 from pathlib import Path
 from typing import Literal
 
 from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, StreamingResponse
 from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
@@ -125,6 +127,43 @@ def history_statistics():
 @app.get("/api/simulations")
 def simulations(limit: int = 50):
     return {"items": list_runs(limit)}
+
+
+@app.get("/api/simulations/{run_id}/export.csv")
+def export_simulation_csv(run_id: str):
+    if not run_exists(run_id):
+        raise HTTPException(status_code=404, detail="Simulation run not found")
+
+    def rows():
+        keys = (
+            "time_s", "angular_velocity_rad_s", "sagnac_phase_rad",
+            "modulated_phase_rad", "interference_power_w", "noisy_power_w",
+            "filtered_power_w",
+        )
+        header = io.StringIO(newline="")
+        writer = csv.writer(header)
+        writer.writerow(keys)
+        yield header.getvalue()
+        next_chunk = 0
+        while True:
+            page = get_run_chunks(run_id, start_chunk=next_chunk, limit=100)
+            if not page:
+                break
+            for item in page:
+                signals = item["signals"]
+                count = len(signals.get("time_s", []))
+                buffer = io.StringIO(newline="")
+                writer = csv.writer(buffer)
+                for index in range(count):
+                    writer.writerow([signals.get(key, [None] * count)[index] for key in keys])
+                yield buffer.getvalue()
+            next_chunk = page[-1]["chunk_index"] + 1
+
+    return StreamingResponse(
+        rows(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="rog-{run_id}.csv"'},
+    )
 
 
 @app.get("/api/simulations/{run_id}/chunks")
