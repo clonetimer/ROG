@@ -77,6 +77,8 @@ def main() -> None:
             assert page.locator("#rtOutput").inner_text().endswith("rad/s")
             assert "×" in page.locator("#rtCompute").inner_text()
             assert "ms" in page.locator("#rtCompute").inner_text()
+            assert "ms" in page.locator("#rtTransport").inner_text()
+            assert "ms" in page.locator("#rtBrowser").inner_text()
             assert int(page.locator("#c1").get_attribute("data-sample-count")) == 1000
             assert page.locator(".device-workbench").get_attribute("data-state") == "complete"
             assert page.locator("#fogDeviceSvg").evaluate("(svg) => svg.animationsPaused()")
