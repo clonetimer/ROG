@@ -11,6 +11,10 @@ from typing import Any
 
 DEFAULT_HOME = Path(os.environ.get("ROG_WORKBENCH_HOME", Path.home() / ".rog_workbench"))
 DB_PATH = DEFAULT_HOME / "history.sqlite3"
+try:
+    MAX_HISTORY_RUNS = max(1, int(os.environ.get("ROG_WORKBENCH_MAX_HISTORY_RUNS", "50")))
+except ValueError:
+    MAX_HISTORY_RUNS = 50
 
 
 @contextmanager
@@ -59,6 +63,15 @@ def save_run(result: dict[str, Any]) -> None:
                 result["input"]["sample_count"],
                 packed,
             ),
+        )
+        connection.execute(
+            """DELETE FROM runs
+               WHERE run_id NOT IN (
+                   SELECT run_id FROM runs
+                   ORDER BY created_at DESC, rowid DESC
+                   LIMIT ?
+               )""",
+            (MAX_HISTORY_RUNS,),
         )
         connection.commit()
 
