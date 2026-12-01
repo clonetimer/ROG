@@ -43,6 +43,18 @@ def _connect() -> sqlite3.Connection:
             result_gzip BLOB NOT NULL
         )"""
     )
+    connection.execute(
+        """CREATE TABLE IF NOT EXISTS run_chunks (
+            run_id TEXT NOT NULL,
+            chunk_index INTEGER NOT NULL,
+            start_sample INTEGER NOT NULL,
+            sample_count INTEGER NOT NULL,
+            chunk_gzip BLOB NOT NULL,
+            PRIMARY KEY (run_id, chunk_index),
+            FOREIGN KEY (run_id) REFERENCES runs(run_id) ON DELETE CASCADE
+        )"""
+    )
+
     connection.commit()
     return connection
 
