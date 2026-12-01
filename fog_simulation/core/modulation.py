@@ -183,6 +183,7 @@ class Demodulator:
         input_power,
         modulation_amplitude,
         modulation_type="square",
+        fringe_visibility=1.0,
         min_samples_per_cycle=8,
     ):
         """Estimate one unwrapped-principal Sagnac phase value per modulation cycle.
@@ -203,6 +204,8 @@ class Demodulator:
             raise ValueError("input_power must be finite and positive")
         if not np.isfinite(modulation_amplitude) or modulation_amplitude <= 0:
             raise ValueError("modulation_amplitude must be finite and positive")
+        if not np.isfinite(fringe_visibility) or not 0 < fringe_visibility <= 1:
+            raise ValueError("fringe_visibility must be in (0, 1]")
         if modulation_type not in {"square", "sine"}:
             raise ValueError("modulation_type must be 'square' or 'sine'")
 
@@ -259,8 +262,8 @@ class Demodulator:
             correlation = float(np.mean(
                 (block_signal - mean_signal) * synchronous_reference
             ))
-            cos_phase = (2.0 * mean_signal / input_power - 1.0) / cos_gain
-            sin_phase = -2.0 * correlation / (input_power * sin_gain)
+            cos_phase = (2.0 * mean_signal / input_power - 1.0) / (fringe_visibility * cos_gain)
+            sin_phase = -2.0 * correlation / (input_power * fringe_visibility * sin_gain)
             phase_estimates.append(float(np.arctan2(sin_phase, cos_phase)))
             time_centers.append(float(np.mean(block_time)))
 
