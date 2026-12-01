@@ -238,3 +238,17 @@ def test_history_retention_keeps_only_newest_configured_runs(monkeypatch):
     items = history.list_runs(limit=10)
     assert [item["run_id"] for item in items] == ["retention-2", "retention-1"]
     assert history.get_run("retention-0") is None
+
+
+
+def test_history_stats_reports_bounded_storage_and_wal_mode():
+    response = client.get("/api/history/stats")
+    assert response.status_code == 200
+    stats = response.json()
+    assert stats["run_count"] == 0
+    assert stats["max_history_runs"] >= 1
+    assert stats["stored_sample_count"] == 0
+    assert stats["database_size_bytes"] >= 0
+    assert stats["allocated_page_bytes"] >= 0
+    assert stats["journal_mode"] == "wal"
+
