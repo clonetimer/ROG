@@ -31,6 +31,22 @@ button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-colu
 <div class="field"><label>噪声水平</label><input id="noise" type="number" value="0.1" min="0" max="10" step="0.01"><small>相对于原始信号标准差的比例</small></div>
 <div class="field"><label>低通滤波截止频率（Hz）</label><input id="cutoff" type="number" value="2000" min="1" step="100"></div>
 <div class="field"><label>随机种子（可选）</label><input id="seed" type="number" placeholder="留空则每次随机"></div>
+<details class="field"><summary>光纤与 Sagnac 参数</summary>
+<div class="field"><label>光波长（m）</label><input id="wavelength" type="number" value="0.00000155" step="0.00000001"></div>
+<div class="field"><label>光纤长度（m）</label><input id="fiber" type="number" value="1000" min="1"></div>
+<div class="field"><label>线圈面积（m²）</label><input id="area" type="number" value="0.1" min="0.000001" step="0.01"></div>
+<div class="field"><label>线圈匝数</label><input id="turns" type="number" value="1000" min="1" step="1"></div></details>
+<details class="field"><summary>干涉仪参数</summary>
+<div class="field"><label>输入光功率（W）</label><input id="power" type="number" value="0.001" min="0.000001" step="0.0001"></div>
+<div class="field"><label>耦合器分光比</label><input id="coupling" type="number" value="0.5" min="0.01" max="0.99" step="0.01"></div>
+<div class="field"><label>光纤损耗（dB/km）</label><input id="loss" type="number" value="0.2" min="0" step="0.01"></div></details>
+<details class="field"><summary>相位调制参数</summary>
+<div class="field"><label>调制频率（Hz）</label><input id="modfreq" type="number" value="1000" min="1"></div>
+<div class="field"><label>调制幅度（rad）</label><input id="modamp" type="number" value="1.5708" min="0.001" max="6.2832" step="0.01"></div>
+<div class="field"><label>调制波形</label><select id="modtype"><option value="square">方波</option><option value="sine">正弦波</option></select></div></details>
+<details class="field"><summary>解调与采样参数</summary>
+<div class="field"><label>采样率（Hz）</label><input id="samplerate" type="number" value="10000" min="100"></div>
+</details>
 <button id="run">运行真实仿真</button><div id="error"></div></section>
 <section class="panel"><h2>仿真结果</h2>
 <div class="metrics"><div class="metric"><span>Sagnac 相位差（首样本）</span><strong id="phase">—</strong></div><div class="metric"><span>解调相位估计（rad）</span><strong id="demod">—</strong></div><div class="metric"><span>采样点数</span><strong id="samples">—</strong></div></div>
@@ -46,7 +62,7 @@ ctx.strokeStyle='#e8ecf2';ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad+(h-2*pa
 const colors=['#2457d6','#d97706','#16835d'];series.forEach((s,j)=>{ctx.strokeStyle=colors[j];ctx.lineWidth=1.6;ctx.beginPath();s.data.forEach((v,i)=>{const x=pad+(w-2*pad)*i/(s.data.length-1||1),y=h-pad-(v-lo)/(hi-lo)*(h-2*pad);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke()})}
 async function init(){try{const r=await fetch('/api/health');if(!r.ok)throw Error();$('health').textContent='仿真内核已连接'}catch{$('health').textContent='服务未连接'}}
 $('run').onclick=async()=>{const btn=$('run');btn.disabled=true;btn.textContent='仿真运行中…';$('error').textContent='';
-try{const seed=$('seed').value;const payload={duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed)};
+try{const seed=$('seed').value;const mf=Number($('modfreq').value);const payload={duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed),sagnac_params:{wavelength:Number($('wavelength').value),fiber_length:Number($('fiber').value),coil_area:Number($('area').value),num_turns:Number($('turns').value)},interferometer_params:{input_power:Number($('power').value),coupling_ratio:Number($('coupling').value),loss:Number($('loss').value)},modulator_params:{modulation_frequency:mf,modulation_amplitude:Number($('modamp').value),modulation_type:$('modtype').value},demodulator_params:{modulation_frequency:mf,sampling_rate:Number($('samplerate').value)}};
 const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');
 $('phase').textContent=Number(data.signals.sagnac_phase_rad[0]).toExponential(4);$('demod').textContent=Number(data.output.demodulated_phase_rad).toFixed(6);$('samples').textContent=data.input.sample_count.toLocaleString();
 draw($('c1'),[{data:data.signals.angular_velocity_rad_s}]);draw($('c2'),[{data:data.signals.interference_power_w},{data:data.signals.noisy_power_w},{data:data.signals.filtered_power_w}]);
