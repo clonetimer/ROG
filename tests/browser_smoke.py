@@ -1,0 +1,93 @@
+"""Headless browser acceptance smoke test for the local FOG workbench."""
+from __future__ import annotations
+
+import os
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+ROOT = Path(__file__).resolve().parents[1]
+BASE_URL = "http://127.0.0.1:8765"
+ARTIFACT_DIR = ROOT / "artifacts"
+
+
+def wait_for_server(process: subprocess.Popen, timeout: float = 30.0) -> None:
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if process.poll() is not None:
+            raise RuntimeError(f"uvicorn exited early with code {process.returncode}")
+        try:
+            with urllib.request.urlopen(f"{BASE_URL}/api/health", timeout=1) as response:
+                if response.status == 200:
+                    return
+        except (urllib.error.URLError, TimeoutError):
+            time.sleep(0.25)
+    raise TimeoutError("ROG workbench server did not become healthy")
+
+
+def main() -> None:
+    ARTIFACT_DIR.mkdir(exist_ok=True)
+    env = os.environ.copy()
+    env["ROG_WORKBENCH_HOME"] = str(ARTIFACT_DIR / "browser-test-data")
+    process = subprocess.Popen(
+        [
+            sys.executable, "-m", "uvicorn",
+            "fog_simulation.workbench.api:app",
+            "--host", "127.0.0.1", "--port", "8765",
+        ],
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    try:
+        wait_for_server(process)
+        with sync_playwright() as playwright:
+            browser = playwright.chromium.launch()
+            page = browser.new_page(viewport={"width": 1440, "height": 1000}, device_scale_factor=1)
+            page_errors: list[str] = []
+            page.on("pageerror", lambda error: page_errors.append(str(error)))
+            page.goto(BASE_URL, wait_until="networkidle")
+            page.locator("#fogDeviceSvg").wait_for(state="visible")
+
+            assert page.locator(".device-card").count() == 7
+            page.locator('.device-card[data-device="detector"]').click()
+            assert "光电探测器" in page.locator("#deviceDescription").inner_text()
+            assert page.locator('[data-part="detector"]').evaluate(
+                "(node) => node.classList.contains('highlight')"
+            )
+
+            page.locator("#realtimeModeBtn").click()
+            assert page.locator("#realtimePanel").is_visible()
+            page.locator("#duration").fill("0.1")
+            page.locator("#omega").fill("0.05")
+            page.locator("#noise").fill("0")
+            page.locator("#realtimeStart").click()
+            page.wait_for_function(
+                "() => document.querySelector('#realtimeStatus').textContent === '已完成'",
+                timeout=20000,
+            )
+            assert page.locator("#realtimeProgress").evaluate("(el) => Number(el.value)") == 1
+            assert page.locator("#rtOutput").inner_text().endswith("rad/s")
+            assert page.locator(".device-workbench").get_attribute("data-state") == "complete"
+            assert not page_errors, f"browser JavaScript errors: {page_errors}"
+
+            page.screenshot(path=str(ARTIFACT_DIR / "rog-workbench-browser.png"), full_page=True)
+            browser.close()
+    finally:
+        process.terminate()
+        try:
+            process.wait(timeout=10)
+        except subprocess.TimeoutExpired:
+            process.kill()
+            process.wait(timeout=5)
+
+
+if __name__ == "__main__":
+    main()
