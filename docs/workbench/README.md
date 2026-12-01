@@ -130,3 +130,12 @@ python scripts/benchmark_workbench_realtime.py --duration 10 --frame-cycles 20 -
 - 实时分块模式不累计高采样率完整信号数组，也不累计全部周期相位数组；只保留常量级相位均值统计量，所有逐周期信号保存在 SQLite chunk 中。
 - 长时结果的 Allan 方差当前标记为 unavailable；需要后续实现可验证的在线 Allan 统计器，不能为了节省内存而静默给出不完整结果。
 - `/api/simulations/{run_id}/chunks` 是长时回放/下载的推荐入口；兼容历史详情 API 会重建完整数组，不适合超长记录。
+
+
+## 异常中断恢复
+
+- 实时运行开始写入首个 chunk 时，在 `run_sessions` 登记 `running` 会话。
+- 正常完成后，正式历史摘要写入成功，同时会话状态改为 `completed`。
+- 服务重启时，API startup recovery 会清理仍标记为 `running` 的会话及其 chunk，避免崩溃遗留孤儿分块。
+- 用户主动停止时立即清理 chunk 和会话标记。
+- 恢复策略采用“未完成运行不保留为成功历史”；不会尝试从中断点续算，因为随机数状态、滤波器状态和解调器状态尚未持久化为可恢复检查点。
