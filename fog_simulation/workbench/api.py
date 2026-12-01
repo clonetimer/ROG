@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import append_run_chunk, chunk_count, get_run, get_run_chunks, history_stats, list_runs, save_run
+from fog_simulation.workbench.history import append_run_chunk, chunk_count, delete_run_chunks, get_run, get_run_chunks, history_stats, list_runs, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -272,6 +272,8 @@ async def realtime_simulation(websocket: WebSocket):
 
         command_task.cancel()
         if stopped:
+            if run_id is not None:
+                delete_run_chunks(run_id)
             await websocket.send_json({
                 "type": "stopped",
                 "run_id": run_id,
