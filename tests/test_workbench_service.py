@@ -84,7 +84,7 @@ def test_cycle_synchronous_demodulator_recovers_known_phase(modulation_type):
     time = np.arange(0, duration, 1 / sampling_rate)
     modulator = PhaseModulator(
         modulation_frequency=modulation_frequency,
-        modulation_amplitude=np.pi / 2,
+        modulation_amplitude=1.0,
         modulation_type=modulation_type,
     )
     modulated = modulator.apply_modulation(
