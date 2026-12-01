@@ -217,6 +217,7 @@ async def realtime_simulation(websocket: WebSocket):
             "diagnostics": result["diagnostics"],
             "device_state": "complete",
         })
+        await websocket.close(code=1000)
     except WebSocketDisconnect:
         return
     except (ValidationError, ValueError, KeyError, TypeError) as exc:
