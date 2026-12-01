@@ -50,8 +50,7 @@ def _connect() -> sqlite3.Connection:
             start_sample INTEGER NOT NULL,
             sample_count INTEGER NOT NULL,
             chunk_gzip BLOB NOT NULL,
-            PRIMARY KEY (run_id, chunk_index),
-            FOREIGN KEY (run_id) REFERENCES runs(run_id) ON DELETE CASCADE
+            PRIMARY KEY (run_id, chunk_index)
         )"""
     )
 
