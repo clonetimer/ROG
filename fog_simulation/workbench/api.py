@@ -192,7 +192,7 @@ async def realtime_simulation(websocket: WebSocket):
 
             done, _ = await asyncio.wait(
                 {command_task},
-                timeout=frame_duration / request.playback_speed,
+                timeout=max(0.0, frame_duration / request.playback_speed - float(frame.get("compute_time_ms", 0.0)) / 1000.0),
             )
             if done:
                 command = command_task.result()
