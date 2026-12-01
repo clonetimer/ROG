@@ -131,8 +131,10 @@ def simulations(limit: int = 50):
 
 @app.get("/api/simulations/{run_id}/export.csv")
 def export_simulation_csv(run_id: str):
-    if not run_exists(run_id):
+    summary = get_run_summary(run_id)
+    if summary is None:
         raise HTTPException(status_code=404, detail="Simulation run not found")
+    legacy_result = get_run(run_id) if summary.get("diagnostics", {}).get("storage_mode") != "chunked_sqlite" else None
 
     def rows():
         keys = (
@@ -144,6 +146,16 @@ def export_simulation_csv(run_id: str):
         writer = csv.writer(header)
         writer.writerow(keys)
         yield header.getvalue()
+        if legacy_result is not None:
+            signals = legacy_result.get("signals", {})
+            count = len(signals.get("time_s", []))
+            buffer = io.StringIO(newline="")
+            writer = csv.writer(buffer)
+            for index in range(count):
+                writer.writerow([signals.get(key, [None] * count)[index] for key in keys])
+            if buffer.tell():
+                yield buffer.getvalue()
+            return
         next_chunk = 0
         while True:
             page = get_run_chunks(run_id, start_chunk=next_chunk, limit=100)
