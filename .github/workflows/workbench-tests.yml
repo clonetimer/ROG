@@ -23,3 +23,25 @@ jobs:
         run: python -m pip install -e ".[dev]"
       - name: Run test suite
         run: python -m pytest tests/ -q
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install workbench and browser dependencies
+        run: python -m pip install -e ".[browser]"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Run device and realtime browser acceptance
+        run: python tests/browser_smoke.py
+      - name: Upload browser acceptance screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-workbench-browser-acceptance
+          path: artifacts/rog-workbench-browser.png
+          if-no-files-found: warn
