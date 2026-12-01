@@ -208,3 +208,26 @@ def test_realtime_stop_does_not_persist_partial_run():
         assert stopped["device_state"] == "stopped"
 
     assert client.get("/api/simulations").json()["items"] == []
+
+
+
+def test_history_retention_keeps_only_newest_configured_runs(monkeypatch):
+    from fog_simulation.workbench.history import save_run
+
+    monkeypatch.setattr(history, "MAX_HISTORY_RUNS", 2)
+    for index in range(3):
+        save_run({
+            "run_id": f"retention-{index}",
+            "created_at": f"2026-12-01T00:00:0{index}+00:00",
+            "status": "completed",
+            "input": {
+                "duration_s": 1.0,
+                "angular_velocity_type": "constant",
+                "sample_count": 100,
+            },
+            "signals": {},
+        })
+
+    items = history.list_runs(limit=10)
+    assert [item["run_id"] for item in items] == ["retention-2", "retention-1"]
+    assert history.get_run("retention-0") is None
