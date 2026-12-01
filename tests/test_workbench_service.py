@@ -19,7 +19,7 @@ def test_workbench_service_returns_real_serializable_signal_series():
     )
 
     assert result["status"] == "completed"
-    assert result["output"]["demodulator_output_kind"] == "single_record_estimate"
+    assert result["output"]["demodulator_output_kind"] == "phase_estimate_per_modulation_cycle"
     assert len(result["signals"]["time_s"]) == result["input"]["sample_count"]
     assert len(result["signals"]["angular_velocity_rad_s"]) == result["input"]["sample_count"]
     assert len(result["signals"]["interference_power_w"]) == result["input"]["sample_count"]
