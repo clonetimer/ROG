@@ -55,6 +55,7 @@ def main() -> None:
             page.on("pageerror", lambda error: page_errors.append(str(error)))
             page.goto(BASE_URL, wait_until="networkidle")
             page.locator("#fogDeviceSvg").wait_for(state="visible")
+            page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('历史')")
 
             assert page.locator(".device-card").count() == 7
             page.locator('.device-card[data-device="detector"]').click()
