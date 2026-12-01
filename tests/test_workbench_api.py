@@ -431,5 +431,15 @@ def test_sample_window_rejects_invalid_or_oversized_ranges():
 
 
 def test_window_endpoint_enforces_two_million_sample_limit():
-    response = client.get("/api/simulations/missing/window?start_sample=0&end_sample=2000001")
-    assert response.status_code == 404
+    from fog_simulation.workbench.history import save_run
+
+    save_run({
+        "run_id": "window-limit-run",
+        "created_at": "2026-12-01T16:30:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 1.0, "angular_velocity_type": "constant", "sample_count": 100},
+        "signals": {},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    response = client.get("/api/simulations/window-limit-run/window?start_sample=0&end_sample=2000001")
+    assert response.status_code == 422
