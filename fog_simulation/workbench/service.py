@@ -124,8 +124,18 @@ def run_workbench_simulation(
     modulated_phase = np.asarray(
         modulator.apply_modulation(sagnac_phase, time_s), dtype=float
     )
+    fiber_length_m = float(config.sagnac_params["fiber_length"])
+    coupling_ratio = float(config.interferometer_params["coupling_ratio"])
+    fringe_visibility = 2.0 * np.sqrt(coupling_ratio * (1.0 - coupling_ratio))
+    input_power = float(config.interferometer_params["input_power"])
+    fiber_loss_db = float(config.interferometer_params["loss"]) * fiber_length_m / 1000.0
+    loss_factor = 10.0 ** (-fiber_loss_db / 10.0)
+    detector_power_w = input_power * loss_factor
     _, interference_power = interferometer.generate_interference_signal(
-        modulated_phase, duration=duration, sampling_rate=sampling_rate
+        modulated_phase,
+        duration=duration,
+        sampling_rate=sampling_rate,
+        fiber_length_m=fiber_length_m,
     )
 
     signal_std = float(np.std(interference_power))
@@ -138,8 +148,9 @@ def run_workbench_simulation(
     demod_time_s, demodulated_phase_series = demodulator.demodulate_phase_series(
         noisy_power,
         time_s,
-        input_power=float(config.interferometer_params["input_power"]),
+        input_power=detector_power_w,
         modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+        fringe_visibility=fringe_visibility,
         modulation_type=str(config.modulator_params["modulation_type"]),
     )
     demodulated_phase = float(np.mean(demodulated_phase_series))
@@ -232,6 +243,9 @@ def run_workbench_simulation(
             "sampling_rate_hz": sampling_rate,
             "nyquist_frequency_hz": sampling_rate / 2,
             "low_pass_cutoff_hz": cutoff,
+            "fringe_visibility": fringe_visibility,
+            "fiber_loss_db": fiber_loss_db,
+            "detector_power_w": detector_power_w,
             "warnings": [
                 "One synchronous estimate is produced per modulation cycle; "
                 "Allan analysis is withheld for records shorter than 1000 cycles."
