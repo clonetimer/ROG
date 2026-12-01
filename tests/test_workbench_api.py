@@ -283,3 +283,15 @@ def test_realtime_run_persists_signal_chunks_and_reconstructs_history():
     replay = client.get("/api/simulations/" + started["run_id"]).json()
     assert len(replay["signals"]["time_s"]) == 600
     assert len(replay["signals"]["estimated_angular_velocity_rad_s"]) == 60
+
+
+def test_interrupted_realtime_session_chunks_are_cleaned_on_recovery():
+    history.append_run_chunk(
+        "interrupted-session",
+        0,
+        {"start_sample": 0, "time_s": [0.0, 0.1], "angular_velocity_rad_s": [0.1, 0.1]},
+    )
+    assert history.chunk_count("interrupted-session") == 1
+    assert history.cleanup_interrupted_sessions() == 1
+    assert history.chunk_count("interrupted-session") == 0
+    assert history.cleanup_interrupted_sessions() == 0
