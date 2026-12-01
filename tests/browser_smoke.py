@@ -86,6 +86,12 @@ def main() -> None:
             page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('DB 完整')")
             history_button = page.locator("#historyList button").first
             assert history_button.count() == 1
+            export_link = page.locator("#historyList a").first
+            assert export_link.get_attribute("href").endswith("/export.csv")
+            with page.expect_download() as download_info:
+                export_link.click()
+            csv_download = download_info.value
+            assert csv_download.suggested_filename.endswith(".csv")
             history_button.click()
             page.wait_for_function("() => document.querySelector('#historyList button')?.dataset.replayLoaded === 'true'")
             assert page.locator("#error").inner_text() == ""
