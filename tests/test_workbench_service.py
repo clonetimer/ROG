@@ -210,3 +210,23 @@ def test_incremental_stream_yields_cycle_aligned_frames_before_final_result():
     assert final["signals"]["estimated_angular_velocity_rad_s"] == pytest.approx(
         [0.05] * 200, abs=1e-6
     )
+
+
+def test_incremental_stream_can_disable_full_signal_collection():
+    from fog_simulation.workbench.streaming import iter_workbench_frames
+
+    iterator = iter_workbench_frames(
+        WorkbenchRunRequest(duration_s=0.2, angular_velocity_rad_s=0.05, noise_level=0, random_seed=23),
+        collect_signals=False,
+    )
+    first = next(iterator)
+    assert first["type"] == "frame"
+    assert first["chunk_index"] == 0
+    final = None
+    for item in iterator:
+        if item["type"] == "result":
+            final = item["result"]
+    assert final is not None
+    assert final["signals"] == {}
+    assert final["diagnostics"]["storage_mode"] == "chunked_sqlite"
+
