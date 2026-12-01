@@ -231,3 +231,36 @@ def cleanup_interrupted_sessions() -> int:
             connection.execute("DELETE FROM run_sessions WHERE run_id = ?", (run_id,))
         connection.commit()
     return len(run_ids)
+
+
+def get_run_summary(run_id: str) -> dict[str, Any] | None:
+    """Load run metadata without materializing its potentially large signal arrays."""
+    with _connection() as connection:
+        row = connection.execute(
+            "SELECT result_gzip FROM runs WHERE run_id = ?", (run_id,)
+        ).fetchone()
+    if row is None:
+        return None
+    result = json.loads(gzip.decompress(row[0]).decode("utf-8"))
+    result["signals"] = {}
+    return result
+
+
+def database_integrity_check() -> dict[str, Any]:
+    with _connection() as connection:
+        rows = connection.execute("PRAGMA integrity_check").fetchall()
+        foreign_key_rows = connection.execute("PRAGMA foreign_key_check").fetchall()
+        orphan_chunks = int(connection.execute(
+            "SELECT COUNT(*) FROM run_chunks c LEFT JOIN runs r ON c.run_id = r.run_id WHERE r.run_id IS NULL"
+        ).fetchone()[0])
+        incomplete_sessions = int(connection.execute(
+            "SELECT COUNT(*) FROM run_sessions WHERE status = 'running'"
+        ).fetchone()[0])
+    messages = [str(row[0]) for row in rows]
+    return {
+        "integrity": messages,
+        "ok": messages == ["ok"] and not foreign_key_rows and orphan_chunks == 0,
+        "foreign_key_violations": len(foreign_key_rows),
+        "orphan_chunk_count": orphan_chunks,
+        "incomplete_session_count": incomplete_sessions,
+    }
