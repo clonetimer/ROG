@@ -195,3 +195,9 @@ def delete_run_chunks(run_id: str) -> None:
     with _connection() as connection:
         connection.execute("DELETE FROM run_chunks WHERE run_id = ?", (run_id,))
         connection.commit()
+
+
+def run_exists(run_id: str) -> bool:
+    with _connection() as connection:
+        row = connection.execute("SELECT 1 FROM runs WHERE run_id = ?", (run_id,)).fetchone()
+    return row is not None
