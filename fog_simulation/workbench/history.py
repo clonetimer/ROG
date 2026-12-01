@@ -114,8 +114,54 @@ def get_run(run_id: str) -> dict[str, Any] | None:
         ).fetchone()
     if row is None:
         return None
-    return json.loads(gzip.decompress(row[0]).decode("utf-8"))
+    result = json.loads(gzip.decompress(row[0]).decode("utf-8"))
+    if result.get("diagnostics", {}).get("storage_mode") == "chunked_sqlite":
+        signals = {key: [] for key in SIGNAL_KEYS}
+        for chunk in get_run_chunks(run_id, limit=500):
+            for key in SIGNAL_KEYS:
+                signals[key].extend(chunk["signals"].get(key, []))
+        result["signals"] = signals
+    return result
 
+
+SIGNAL_KEYS = (
+    "time_s", "angular_velocity_rad_s", "sagnac_phase_rad",
+    "modulated_phase_rad", "interference_power_w", "noisy_power_w",
+    "filtered_power_w", "demodulation_time_s", "demodulated_phase_rad",
+    "estimated_angular_velocity_rad_s",
+)
+
+
+def append_run_chunk(run_id: str, chunk_index: int, chunk: dict[str, Any]) -> None:
+    packed = gzip.compress(json.dumps(chunk, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+    with _connection() as connection:
+        connection.execute(
+            """INSERT OR REPLACE INTO run_chunks
+               (run_id, chunk_index, start_sample, sample_count, chunk_gzip)
+               VALUES (?, ?, ?, ?, ?)""",
+            (run_id, chunk_index, int(chunk.get("start_sample", 0)), len(chunk.get("time_s", [])), packed),
+        )
+        connection.commit()
+
+
+def get_run_chunks(run_id: str, start_chunk: int = 0, limit: int = 100) -> list[dict[str, Any]]:
+    limit = max(1, min(int(limit), 500))
+    with _connection() as connection:
+        rows = connection.execute(
+            """SELECT chunk_index, start_sample, sample_count, chunk_gzip
+               FROM run_chunks WHERE run_id = ? AND chunk_index >= ?
+               ORDER BY chunk_index LIMIT ?""",
+            (run_id, max(0, int(start_chunk)), limit),
+        ).fetchall()
+    return [{
+        "chunk_index": row[0], "start_sample": row[1], "sample_count": row[2],
+        "signals": json.loads(gzip.decompress(row[3]).decode("utf-8")),
+    } for row in rows]
+
+
+def chunk_count(run_id: str) -> int:
+    with _connection() as connection:
+        return int(connection.execute("SELECT COUNT(*) FROM run_chunks WHERE run_id = ?", (run_id,)).fetchone()[0])
 
 
 def history_stats() -> dict[str, Any]:
