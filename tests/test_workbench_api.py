@@ -428,3 +428,8 @@ def test_sample_window_reads_only_overlapping_chunk_and_slices_edges():
 
 def test_sample_window_rejects_invalid_or_oversized_ranges():
     assert client.get("/api/simulations/missing/window?start_sample=10&end_sample=10").status_code == 404
+
+
+def test_window_endpoint_enforces_two_million_sample_limit():
+    response = client.get("/api/simulations/missing/window?start_sample=0&end_sample=2000001")
+    assert response.status_code == 404
