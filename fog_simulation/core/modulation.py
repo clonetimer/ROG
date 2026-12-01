@@ -37,7 +37,9 @@ class PhaseModulator:
         if self.modulation_type == 'square':
             # 生成方波调制信号
             modulation_signal = self.modulation_amplitude * np.where(
-                np.sin(2 * np.pi * self.modulation_frequency * time) >= 0, 1.0, -1.0
+                np.mod(self.modulation_frequency * np.asarray(time), 1.0) < 0.5,
+                1.0,
+                -1.0,
             )
         elif self.modulation_type == 'sine':
             # 生成正弦波调制信号
@@ -238,7 +240,9 @@ class Demodulator:
             )
             if modulation_type == "square":
                 modulation_reference = np.where(
-                    modulation_reference >= 0, 1.0, -1.0
+                    np.mod(self.modulation_frequency * block_time, 1.0) < 0.5,
+                    1.0,
+                    -1.0,
                 )
                 synchronous_reference = modulation_reference
             else:
