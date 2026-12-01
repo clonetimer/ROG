@@ -37,7 +37,7 @@ class FOGConfig:
         # 相位调制器参数
         self.modulator_params = {
             'modulation_frequency': 1000,  # 调制频率 (Hz)
-            'modulation_amplitude': 1.5708,  # 调制幅度 (rad), π/2
+            'modulation_amplitude': 1.0,  # 调制幅度 (rad)，保留 DC/IQ 双通道可观测性
             'modulation_type': 'square'     # 调制类型
         }
         
