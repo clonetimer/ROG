@@ -36,7 +36,7 @@ class PhaseModulator:
         """
         if self.modulation_type == 'square':
             # 生成方波调制信号
-            modulation_signal = self.modulation_amplitude * np.sign(np.sin(2 * np.pi * self.modulation_frequency * time))
+            modulation_signal = self.modulation_amplitude * np.where(\n                np.sin(2 * np.pi * self.modulation_frequency * time) >= 0, 1.0, -1.0\n            )
         elif self.modulation_type == 'sine':
             # 生成正弦波调制信号
             modulation_signal = self.modulation_amplitude * np.sin(2 * np.pi * self.modulation_frequency * time)
@@ -221,17 +221,6 @@ class Demodulator:
                 "sampling_rate / modulation_frequency must be an integer for cycle-synchronous demodulation"
             )
 
-        if modulation_type == "square":
-            sin_gain = float(np.sin(modulation_amplitude))
-            cos_gain = float(np.cos(modulation_amplitude))
-        else:
-            sin_gain = float(j1(modulation_amplitude))
-            cos_gain = float(j0(modulation_amplitude))
-        if abs(sin_gain) < 1e-6 or abs(cos_gain) < 1e-6:
-            raise ValueError(
-                "modulation amplitude makes the calibrated I/Q phase estimate ill-conditioned"
-            )
-
         phase_estimates = []
         time_centers = []
         complete_cycles = signal.size // samples_per_cycle
@@ -241,17 +230,35 @@ class Demodulator:
             block_signal = signal[start:stop]
             block_time = time[start:stop]
 
+            modulation_reference = np.sin(
+                2 * np.pi * self.modulation_frequency * block_time
+            )
             if modulation_type == "square":
-                reference = np.sign(
-                    np.sin(2 * np.pi * self.modulation_frequency * block_time)
+                modulation_reference = np.where(
+                    modulation_reference >= 0, 1.0, -1.0
                 )
+                synchronous_reference = modulation_reference
             else:
-                reference = np.sin(
-                    2 * np.pi * self.modulation_frequency * block_time
+                synchronous_reference = modulation_reference
+
+            # Use the exact discrete-time waveform gains for this sampled cycle,
+            # avoiding bias from finite samples-per-period quadrature.
+            cos_gain = float(np.mean(np.cos(
+                modulation_amplitude * modulation_reference
+            )))
+            sin_gain = float(np.mean(
+                np.sin(modulation_amplitude * modulation_reference)
+                * synchronous_reference
+            ))
+            if abs(sin_gain) < 1e-6 or abs(cos_gain) < 1e-6:
+                raise ValueError(
+                    "modulation amplitude makes the calibrated I/Q phase estimate ill-conditioned"
                 )
 
             mean_signal = float(np.mean(block_signal))
-            correlation = float(np.mean((block_signal - mean_signal) * reference))
+            correlation = float(np.mean(
+                (block_signal - mean_signal) * synchronous_reference
+            ))
             cos_phase = (2.0 * mean_signal / input_power - 1.0) / cos_gain
             sin_phase = -2.0 * correlation / (input_power * sin_gain)
             phase_estimates.append(float(np.arctan2(sin_phase, cos_phase)))
