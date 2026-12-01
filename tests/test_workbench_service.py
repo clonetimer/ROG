@@ -30,7 +30,7 @@ def test_workbench_service_returns_real_serializable_signal_series():
 def test_workbench_service_supports_sine_input():
     result = run_workbench_simulation(
         WorkbenchRunRequest(
-            duration_s=0.02,
+            duration_s=0.2,
             angular_velocity_rad_s=1.0,
             angular_velocity_type="sine",
             sine_frequency_hz=5.0,
