@@ -16,7 +16,7 @@ def iter_workbench_frames(
     request: WorkbenchRunRequest | None = None,
     config: FOGConfig | None = None,
     *,
-    frame_cycles: int = 50,
+    frame_cycles: int = 20,
 ) -> Iterator[dict[str, Any]]:
     """Compute and yield FOG frames incrementally, then yield a final result.
 
