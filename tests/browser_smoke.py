@@ -76,6 +76,44 @@ def main() -> None:
             assert page.locator("#realtimeProgress").evaluate("(el) => Number(el.value)") == 1
             assert page.locator("#rtOutput").inner_text().endswith("rad/s")
             assert page.locator(".device-workbench").get_attribute("data-state") == "complete"
+            assert page.locator("#fogDeviceSvg").evaluate("(svg) => svg.animationsPaused()")
+
+            # Verify UI-level pause/resume freezes simulated time, then stop
+            # without creating an extra completed history record.
+            before_count = page.evaluate("fetch('/api/simulations').then(r => r.json()).then(d => d.items.length)")
+            page.locator("#duration").fill("0.4")
+            page.locator("#playbackSpeed").select_option("0.5")
+            page.locator("#realtimeStart").click()
+            page.wait_for_function(
+                "() => Number(document.querySelector('#realtimeProgress').value) > 0",
+                timeout=10000,
+            )
+            page.locator("#realtimePause").click()
+            page.wait_for_function(
+                "() => document.querySelector('#realtimeStatus').textContent === '已暂停'",
+                timeout=5000,
+            )
+            frozen_time = page.locator("#rtTime").inner_text()
+            page.wait_for_timeout(250)
+            assert page.locator("#rtTime").inner_text() == frozen_time
+            assert page.locator("#fogDeviceSvg").evaluate("(svg) => svg.animationsPaused()")
+            page.locator("#realtimeResume").click()
+            page.wait_for_function(
+                "() => document.querySelector('#realtimeStatus').textContent === '运行中'",
+                timeout=5000,
+            )
+            page.wait_for_function(
+                "(previous) => document.querySelector('#rtTime').textContent !== previous",
+                arg=frozen_time,
+                timeout=5000,
+            )
+            page.locator("#realtimeStop").click()
+            page.wait_for_function(
+                "() => document.querySelector('#realtimeStatus').textContent === '已停止'",
+                timeout=5000,
+            )
+            after_count = page.evaluate("fetch('/api/simulations').then(r => r.json()).then(d => d.items.length)")
+            assert after_count == before_count
             assert not page_errors, f"browser JavaScript errors: {page_errors}"
 
             page.screenshot(path=str(ARTIFACT_DIR / "rog-workbench-browser.png"), full_page=True)
