@@ -5,11 +5,21 @@ import gzip
 import json
 import os
 import sqlite3
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
 DEFAULT_HOME = Path(os.environ.get("ROG_WORKBENCH_HOME", Path.home() / ".rog_workbench"))
 DB_PATH = DEFAULT_HOME / "history.sqlite3"
+
+
+@contextmanager
+def _connection():
+    connection = _connect()
+    try:
+        yield connection
+    finally:
+        connection.close()
 
 
 def _connect() -> sqlite3.Connection:
@@ -34,7 +44,7 @@ def save_run(result: dict[str, Any]) -> None:
     packed = gzip.compress(
         json.dumps(result, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     )
-    with _connect() as connection:
+    with _connection() as connection:
         connection.execute(
             """INSERT OR REPLACE INTO runs
             (run_id, created_at, status, duration_s, angular_velocity_type,
