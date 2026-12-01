@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+from time import perf_counter
 from pathlib import Path
 from typing import Literal
 
@@ -165,6 +166,11 @@ async def realtime_simulation(websocket: WebSocket):
         result = None
         stopped = False
         last_sim_time = 0.0
+        last_frame_started_at = None
+        last_frame_duration_s = 0.0
+        last_send_ms = 0.0
+        send_durations_ms = []
+        pacing_lags_ms = []
         run_id = None
 
         while True:
@@ -186,13 +192,37 @@ async def realtime_simulation(websocket: WebSocket):
                     "execution_mode": "incremental_cycle_aligned",
                     "note": "每个数据帧由刚完成的数值计算产生；不是预计算结果回放。",
                 })
-            await websocket.send_json(frame)
             frame_duration = max(0.0, float(frame["sim_time_s"]) - last_sim_time)
+            frame_started_at = perf_counter()
+            frame["server_previous_send_ms"] = last_send_ms
+            if last_frame_started_at is not None:
+                actual_interval_ms = (frame_started_at - last_frame_started_at) * 1000.0
+                target_interval_ms = last_frame_duration_s / request.playback_speed * 1000.0
+                pacing_lag_ms = actual_interval_ms - target_interval_ms
+                frame["server_frame_interval_ms"] = actual_interval_ms
+                frame["server_target_interval_ms"] = target_interval_ms
+                frame["server_pacing_lag_ms"] = pacing_lag_ms
+                pacing_lags_ms.append(pacing_lag_ms)
+            else:
+                frame["server_frame_interval_ms"] = None
+                frame["server_target_interval_ms"] = None
+                frame["server_pacing_lag_ms"] = None
+            await websocket.send_json(frame)
+            send_ms = (perf_counter() - frame_started_at) * 1000.0
+            send_durations_ms.append(send_ms)
+            last_send_ms = send_ms
+            last_frame_started_at = frame_started_at
+            last_frame_duration_s = frame_duration
             last_sim_time = float(frame["sim_time_s"])
 
             done, _ = await asyncio.wait(
                 {command_task},
-                timeout=max(0.0, frame_duration / request.playback_speed - float(frame.get("compute_time_ms", 0.0)) / 1000.0),
+                timeout=max(
+                    0.0,
+                    frame_duration / request.playback_speed
+                    - float(frame.get("compute_time_ms", 0.0)) / 1000.0
+                    - send_ms / 1000.0,
+                ),
             )
             if done:
                 command = command_task.result()
@@ -235,6 +265,14 @@ async def realtime_simulation(websocket: WebSocket):
             "output": result["output"],
             "metrics": result["metrics"],
             "diagnostics": result["diagnostics"],
+            "stream_transport": {
+                "frame_send_ms_mean": sum(send_durations_ms) / len(send_durations_ms) if send_durations_ms else 0.0,
+                "frame_send_ms_max": max(send_durations_ms, default=0.0),
+                "pacing_lag_ms_mean": sum(pacing_lags_ms) / len(pacing_lags_ms) if pacing_lags_ms else 0.0,
+                "pacing_lag_ms_max_abs": max((abs(value) for value in pacing_lags_ms), default=0.0),
+                "frame_count": len(send_durations_ms),
+                "scope": "server-side websocket send and frame pacing; excludes browser render",
+            },
             "device_state": "complete",
             "execution_mode": "incremental_cycle_aligned",
         })
