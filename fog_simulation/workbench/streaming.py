@@ -18,6 +18,7 @@ def iter_workbench_frames(
     config: FOGConfig | None = None,
     *,
     frame_cycles: int = 20,
+    collect_signals: bool = True,
 ) -> Iterator[dict[str, Any]]:
     """Compute and yield FOG frames incrementally, then yield a final result.
 
@@ -159,8 +160,9 @@ def iter_workbench_frames(
             "demodulated_phase_rad": phase_estimates,
             "estimated_angular_velocity_rad_s": estimated_rate,
         }
-        for key, values in chunk.items():
-            all_signals[key].extend(np.asarray(values, dtype=float).tolist())
+        if collect_signals:
+            for key, values in chunk.items():
+                all_signals[key].extend(np.asarray(values, dtype=float).tolist())
 
         emitted_cycles += cycles_this_frame
         compute_time_s = perf_counter() - frame_started
@@ -173,8 +175,12 @@ def iter_workbench_frames(
             "simulated_frame_time_ms": simulated_frame_time_s * 1000.0,
             "compute_realtime_factor": compute_realtime_factor,
             "sim_time_s": float(time_s[-1]),
+            "start_sample": int(start_sample),
             "time_s": time_s.tolist(),
             "angular_velocity_rad_s": rate.tolist(),
+            "modulated_phase_rad": modulated.tolist(),
+            "demodulation_time_s": centers.tolist(),
+            "demodulated_phase_rad": phase_estimates.tolist(),
             "sagnac_phase_rad": phase.tolist(),
             "interference_power_w": optical.tolist(),
             "noisy_power_w": noisy.tolist(),
@@ -217,7 +223,7 @@ def iter_workbench_frames(
             "noise_level": noise_level,
             "random_seed": request.random_seed,
         },
-        "signals": all_signals,
+        "signals": all_signals if collect_signals else {},
         "output": {
             "demodulated_phase_rad": float(np.mean(all_signals["demodulated_phase_rad"])),
             "demodulator_output_kind": "phase_estimate_per_modulation_cycle",
@@ -244,6 +250,7 @@ def iter_workbench_frames(
             "fiber_loss_db": fiber_loss_db,
             "detector_power_w": detector_power,
             "execution_mode": "incremental_cycle_aligned",
+            "storage_mode": "memory" if collect_signals else "chunked_sqlite",
             "filter_mode": "causal_sos_stateful",
             "noise_mode": "per_frame_signal_rms",
             "frame_cycles": frame_cycles,
