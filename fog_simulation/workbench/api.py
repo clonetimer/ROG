@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import get_run, history_stats, list_runs, save_run
+from fog_simulation.workbench.history import append_run_chunk, chunk_count, get_run, get_run_chunks, history_stats, list_runs, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -109,6 +109,13 @@ def simulations(limit: int = 50):
     return {"items": list_runs(limit)}
 
 
+@app.get("/api/simulations/{run_id}/chunks")
+def simulation_chunks(run_id: str, start: int = 0, limit: int = 100):
+    if get_run(run_id) is None:
+        raise HTTPException(status_code=404, detail="Simulation run not found")
+    return {"run_id": run_id, "total_chunks": chunk_count(run_id), "items": get_run_chunks(run_id, start_chunk=start, limit=limit)}
+
+
 @app.get("/api/simulations/{run_id}")
 def simulation_detail(run_id: str):
     result = get_run(run_id)
@@ -166,7 +173,7 @@ async def realtime_simulation(websocket: WebSocket):
             low_pass_cutoff_hz=request.simulation.low_pass_cutoff_hz,
             random_seed=request.simulation.random_seed,
         )
-        iterator = iter_workbench_frames(workbench_request, config, frame_cycles=20)
+        iterator = iter_workbench_frames(workbench_request, config, frame_cycles=20, collect_signals=False)
         command_task = asyncio.create_task(websocket.receive_json())
         result = None
         stopped = False
