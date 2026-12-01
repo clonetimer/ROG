@@ -1,7 +1,19 @@
 [project]
 name = "rog"
 version = "0.1.0"
-description = "Add your description here"
+description = "Fiber Optic Gyroscope simulation platform"
 readme = "README.md"
 requires-python = ">=3.13"
-dependencies = []
+dependencies = [
+    "numpy",
+    "scipy",
+    "matplotlib",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-html", "httpx"]
+
+[project.scripts]
+rog-workbench = "uvicorn:main"
