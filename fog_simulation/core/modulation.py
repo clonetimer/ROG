@@ -36,7 +36,9 @@ class PhaseModulator:
         """
         if self.modulation_type == 'square':
             # 生成方波调制信号
-            modulation_signal = self.modulation_amplitude * np.where(\n                np.sin(2 * np.pi * self.modulation_frequency * time) >= 0, 1.0, -1.0\n            )
+            modulation_signal = self.modulation_amplitude * np.where(
+                np.sin(2 * np.pi * self.modulation_frequency * time) >= 0, 1.0, -1.0
+            )
         elif self.modulation_type == 'sine':
             # 生成正弦波调制信号
             modulation_signal = self.modulation_amplitude * np.sin(2 * np.pi * self.modulation_frequency * time)
