@@ -12,7 +12,7 @@ from pydantic import BaseModel, Field, ValidationError
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest, run_workbench_simulation
-from fog_simulation.workbench.history import get_run, list_runs, save_run
+from fog_simulation.workbench.history import get_run, history_stats, list_runs, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -97,6 +97,11 @@ def health():
 @app.get("/api/defaults")
 def defaults():
     return FOGConfig().get_config_dict()
+
+
+@app.get("/api/history/stats")
+def history_statistics():
+    return history_stats()
 
 
 @app.get("/api/simulations")
