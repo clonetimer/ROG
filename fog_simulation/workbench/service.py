@@ -79,6 +79,11 @@ def run_workbench_simulation(
         raise ValueError("angular_velocity_type must be 'constant' or 'sine'")
     if request.angular_velocity_type == "sine":
         _finite_positive("sine_frequency_hz", request.sine_frequency_hz)
+        if request.sine_frequency_hz >= modulation_frequency / 2:
+            raise ValueError(
+                "sine_frequency_hz must be below half the modulation frequency "
+                "to avoid aliasing in the cycle-rate output"
+            )
     if cutoff >= sampling_rate / 2:
         raise ValueError("low_pass_cutoff_hz must be below the Nyquist frequency")
     if modulation_frequency >= sampling_rate / 2:
