@@ -183,14 +183,13 @@ class Demodulator:
         modulation_type="square",
         min_samples_per_cycle=8,
     ):
-        """Estimate one Sagnac phase value per complete modulation cycle.
+        """Estimate one unwrapped-principal Sagnac phase value per modulation cycle.
 
-        The estimator is calibrated against the actual phase-modulation waveform:
-        square-wave modulation uses a square-wave synchronous reference; sine
-        modulation uses its fundamental Fourier coefficient (J1). The output
-        is a sampled phase series, not yet a calibrated angular-rate series.
+        The DC component estimates cos(phase), while synchronous correlation
+        estimates sin(phase). Their calibrated atan2 combination avoids the
+        quadrant ambiguity of a single arcsin estimator.
         """
-        from scipy.special import j1
+        from scipy.special import j0, j1
 
         signal = np.asarray(signal, dtype=float)
         time = np.asarray(time, dtype=float)
@@ -223,13 +222,15 @@ class Demodulator:
             )
 
         if modulation_type == "square":
-            calibration = float(np.sin(modulation_amplitude))
-            if abs(calibration) < 1e-6:
-                raise ValueError("square-wave modulation amplitude is not observable")
+            sin_gain = float(np.sin(modulation_amplitude))
+            cos_gain = float(np.cos(modulation_amplitude))
         else:
-            calibration = float(j1(modulation_amplitude))
-            if abs(calibration) < 1e-6:
-                raise ValueError("sine modulation amplitude is near a J1 calibration zero")
+            sin_gain = float(j1(modulation_amplitude))
+            cos_gain = float(j0(modulation_amplitude))
+        if abs(sin_gain) < 1e-6 or abs(cos_gain) < 1e-6:
+            raise ValueError(
+                "modulation amplitude makes the calibrated I/Q phase estimate ill-conditioned"
+            )
 
         phase_estimates = []
         time_centers = []
@@ -239,7 +240,6 @@ class Demodulator:
             stop = start + samples_per_cycle
             block_signal = signal[start:stop]
             block_time = time[start:stop]
-            centered = block_signal - np.mean(block_signal)
 
             if modulation_type == "square":
                 reference = np.sign(
@@ -250,11 +250,13 @@ class Demodulator:
                     2 * np.pi * self.modulation_frequency * block_time
                 )
 
-            correlation = float(np.mean(centered * reference))
-            normalized = -2.0 * correlation / (input_power * calibration)
-            phase_estimates.append(float(np.arcsin(np.clip(normalized, -1.0, 1.0))))
+            mean_signal = float(np.mean(block_signal))
+            correlation = float(np.mean((block_signal - mean_signal) * reference))
+            cos_phase = (2.0 * mean_signal / input_power - 1.0) / cos_gain
+            sin_phase = -2.0 * correlation / (input_power * sin_gain)
+            phase_estimates.append(float(np.arctan2(sin_phase, cos_phase)))
             time_centers.append(float(np.mean(block_time)))
 
         if not phase_estimates:
             raise ValueError("no complete modulation cycle is available")
-        return np.asarray(time_centers), np.asarray(phase_estimates)
+        return np.asarray(time_centers), np.unwrap(np.asarray(phase_estimates))
