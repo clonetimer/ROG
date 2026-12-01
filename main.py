@@ -145,49 +145,66 @@ def run_fog_simulation(config, args):
         # 3.2 应用相位调制
         modulated_phase = modulator.apply_modulation(phase_difference_array, time_array)
         
-        # 3.3 生成干涉信号
+        if np.max(np.abs(phase_difference_array)) >= np.pi:
+            raise ValueError("Sagnac phase exceeds the unambiguous (-pi, pi) range; reduce angular velocity")
+
+        # 3.3 生成含耦合器可见度与光纤损耗的干涉信号
+        coupling_ratio = float(config.interferometer_params["coupling_ratio"])
+        fringe_visibility = 2.0 * np.sqrt(coupling_ratio * (1.0 - coupling_ratio))
+        fiber_length_m = float(config.sagnac_params["fiber_length"])
+        fiber_loss_db = float(config.interferometer_params["loss"]) * fiber_length_m / 1000.0
+        detector_power_w = float(config.interferometer_params["input_power"]) * 10.0 ** (-fiber_loss_db / 10.0)
         _, interference_signal = interferometer.generate_interference_signal(
             modulated_phase,
             duration=duration,
-            sampling_rate=sampling_rate
+            sampling_rate=sampling_rate,
+            fiber_length_m=fiber_length_m,
         )
-        
-        # 3.4 信号处理
+
+        # 3.4 信号处理：滤波信号用于观察；同步解调使用未滤波探测信号
         noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
         filtered_signal = signal_processor.low_pass_filter(noisy_signal, 2000)
-        
-        # 3.5 解调信号
-        demodulated_phase = demodulator.demodulate(filtered_signal, time_array)
-        logger.info(f"解调相位差: {demodulated_phase} rad")
-        
-        # 4. 重复试验统计
-        # 每次解调仅产生一个整段记录的相位估计；10 次结果属于独立重复试验，
-        # 不是连续采样的角速度序列，因此不能用于 Allan 方差/零偏稳定性/ARW。
+
+        # 3.5 每个完整调制周期输出一个相位估计
+        demod_time, demodulated_phase_series = demodulator.demodulate_phase_series(
+            noisy_signal,
+            time_array,
+            input_power=detector_power_w,
+            modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+            modulation_type=str(config.modulator_params["modulation_type"]),
+            fringe_visibility=fringe_visibility,
+        )
+        demodulated_phase = float(np.mean(demodulated_phase_series))
+        logger.info("周期同步解调相位均值: %.6f rad", demodulated_phase)
+
+        # 4. 独立重复试验统计：每次记录的周期相位序列先求均值，
+        # 多次记录均值只用于重复性统计，不能当作连续角速度时间序列。
         logger.info("进行独立重复试验统计")
-        demodulated_phases = []
-        for _ in range(10):
+        demodulated_phases = [demodulated_phase]
+        for _ in range(9):
             trial_noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
-            demodulated_phases.append(demodulator.demodulate(trial_noisy_signal, time_array))
+            _, trial_phase_series = demodulator.demodulate_phase_series(
+                trial_noisy_signal,
+                time_array,
+                input_power=detector_power_w,
+                modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+                modulation_type=str(config.modulator_params["modulation_type"]),
+                fringe_visibility=fringe_visibility,
+            )
+            demodulated_phases.append(float(np.mean(trial_phase_series)))
 
         repeated_trial_mean_phase = float(np.mean(demodulated_phases))
         repeated_trial_std_phase = float(np.std(demodulated_phases))
-
-        if angular_velocity_type == 'constant':
-            reference_phase = np.full(len(demodulated_phases), sagnac_phase)
-        else:
-            reference_phase = np.full(len(demodulated_phases), np.mean(phase_difference_array))
+        reference_phase = np.full(
+            len(demodulated_phases), float(np.mean(phase_difference_array))
+        )
         error_stats = error_analyzer.calculate_error_statistics(
             np.asarray(demodulated_phases), reference_phase
         )
-        bias_instability = None
-        tau = None
-        angular_random_walk = None
-        allan_tau = np.array([])
-        allan_var = np.array([])
 
         logger.info(
             "重复试验统计: 平均解调相位=%.6f rad, 标准差=%.6f rad; "
-            "Allan/零偏稳定性/ARW 暂不可用（缺少连续角速度估计序列）",
+            "Allan/零偏稳定性/ARW 暂不可用，需在周期相位序列上进一步完成稳定性定义与验证",
             repeated_trial_mean_phase, repeated_trial_std_phase
         )
         
