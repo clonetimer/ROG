@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROG · 光纤陀螺仿真工作台</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#172033;background:#f5f7fa;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}.shell{max-width:1180px;margin:auto;padding:28px 22px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+h1{font-size:24px;margin:0 0 5px}.sub{color:#687386;font-size:13px}.status{font-size:12px;color:#18794e;background:#e7f5ed;padding:7px 11px;border-radius:20px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}.panel{background:white;border:1px solid #e5e9f0;border-radius:12px;padding:19px}
+h2{font-size:16px;margin:0 0 16px}.field{margin:14px 0}.field label{display:block;font-size:12px;color:#536075;margin-bottom:6px}
+input,select{width:100%;padding:10px 11px;border:1px solid #d9dee8;border-radius:7px;background:white;font:inherit;color:#172033}
+small{display:block;color:#8a94a5;font-size:11px;margin-top:4px}
+button{border:0;border-radius:8px;padding:11px 16px;background:#2457d6;color:white;font-weight:600;cursor:pointer;width:100%;margin-top:12px}
+button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.metric{background:#f7f9fc;border:1px solid #edf0f5;border-radius:9px;padding:13px}.metric span{font-size:11px;color:#778196}.metric strong{display:block;font-size:18px;margin-top:7px;overflow-wrap:anywhere}
+.chart{border:1px solid #edf0f5;border-radius:9px;padding:12px;margin:12px 0}.chart h3{font-size:13px;margin:0 0 8px}.chart canvas{width:100%;height:190px;display:block}
+.note{font-size:12px;line-height:1.6;color:#7b5b16;background:#fff8e7;padding:12px;border-radius:8px;margin-top:12px}
+#error{color:#b42318;font-size:13px;white-space:pre-wrap;margin-top:10px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main class="shell">
+<header><div><h1>ROG · 光纤陀螺仿真工作台</h1><div class="sub">FOG Simulation Workbench · 本地真实仿真</div></div><div class="status" id="health">正在连接仿真内核</div></header>
+<div class="layout">
+<section class="panel"><h2>仿真配置</h2>
+<div class="field"><label>输入角速度模式</label><select id="kind"><option value="constant">恒定角速度</option><option value="sine">正弦变化角速度</option></select></div>
+<div class="field"><label>角速度幅值（rad/s）</label><input id="omega" type="number" value="50" step="0.1"><small>正弦模式下表示峰值幅度</small></div>
+<div class="field"><label>正弦频率（Hz）</label><input id="freq" type="number" value="10" min="0.01" step="0.1"></div>
+<div class="field"><label>仿真时长（s）</label><input id="duration" type="number" value="0.01" min="0.002" max="60" step="0.01"></div>
+<div class="field"><label>噪声水平</label><input id="noise" type="number" value="0.1" min="0" max="10" step="0.01"><small>相对于原始信号标准差的比例</small></div>
+<div class="field"><label>低通滤波截止频率（Hz）</label><input id="cutoff" type="number" value="2000" min="1" step="100"></div>
+<div class="field"><label>随机种子（可选）</label><input id="seed" type="number" placeholder="留空则每次随机"></div>
+<button id="run">运行真实仿真</button><div id="error"></div></section>
+<section class="panel"><h2>仿真结果</h2>
+<div class="metrics"><div class="metric"><span>Sagnac 相位差（首样本）</span><strong id="phase">—</strong></div><div class="metric"><span>解调相位估计（rad）</span><strong id="demod">—</strong></div><div class="metric"><span>采样点数</span><strong id="samples">—</strong></div></div>
+<div class="chart"><h3>输入角速度</h3><canvas id="c1"></canvas></div>
+<div class="chart"><h3>干涉光强 / 含噪信号 / 滤波信号</h3><canvas id="c2"></canvas></div>
+<div class="note" id="metric-note">性能稳定性指标将在具备经过验证的连续角速度解调序列后开放；当前不会将单次解调结果误报为 Allan 指标。</div>
+<div class="sub" id="runinfo"></div></section></div></main>
+<script>
+const $=id=>document.getElementById(id);
+function draw(canvas,series){const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=190,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+const vals=series.flatMap(s=>s.data).filter(Number.isFinite);if(!vals.length)return;let lo=Math.min(...vals),hi=Math.max(...vals);if(lo===hi){lo-=1;hi+=1}const pad=12;
+ctx.strokeStyle='#e8ecf2';ctx.lineWidth=1;for(let i=0;i<4;i++){let y=pad+(h-2*pad)*i/3;ctx.beginPath();ctx.moveTo(pad,y);ctx.lineTo(w-pad,y);ctx.stroke()}
+const colors=['#2457d6','#d97706','#16835d'];series.forEach((s,j)=>{ctx.strokeStyle=colors[j];ctx.lineWidth=1.6;ctx.beginPath();s.data.forEach((v,i)=>{const x=pad+(w-2*pad)*i/(s.data.length-1||1),y=h-pad-(v-lo)/(hi-lo)*(h-2*pad);if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke()})}
+async function init(){try{const r=await fetch('/api/health');if(!r.ok)throw Error();$('health').textContent='仿真内核已连接'}catch{$('health').textContent='服务未连接'}}
+$('run').onclick=async()=>{const btn=$('run');btn.disabled=true;btn.textContent='仿真运行中…';$('error').textContent='';
+try{const seed=$('seed').value;const payload={duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed)};
+const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');
+$('phase').textContent=Number(data.signals.sagnac_phase_rad[0]).toExponential(4);$('demod').textContent=Number(data.output.demodulated_phase_rad).toFixed(6);$('samples').textContent=data.input.sample_count.toLocaleString();
+draw($('c1'),[{data:data.signals.angular_velocity_rad_s}]);draw($('c2'),[{data:data.signals.interference_power_w},{data:data.signals.noisy_power_w},{data:data.signals.filtered_power_w}]);
+$('runinfo').textContent='运行编号：'+data.run_id+' · '+data.created_at+' · 采样率 '+data.input.sampling_rate_hz+' Hz';
+}catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
+init();
+</script></body></html>
