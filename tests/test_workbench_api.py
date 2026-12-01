@@ -142,12 +142,15 @@ def test_realtime_websocket_streams_frames_and_persists_completed_run():
         assert preparing["type"] == "preparing"
         started = websocket.receive_json()
         assert started["type"] == "started"
+        assert started["execution_mode"] == "incremental_cycle_aligned"
         frame = websocket.receive_json()
         assert frame["type"] == "frame"
         assert frame["progress"] == 1.0
         completed = websocket.receive_json()
         assert completed["type"] == "completed"
         assert completed["device_state"] == "complete"
+        assert completed["execution_mode"] == "incremental_cycle_aligned"
+        assert completed["diagnostics"]["filter_mode"] == "causal_sos_stateful"
 
     history_response = client.get("/api/simulations")
     assert history_response.status_code == 200
