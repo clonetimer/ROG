@@ -189,8 +189,6 @@ class Demodulator:
         estimates sin(phase). Their calibrated atan2 combination avoids the
         quadrant ambiguity of a single arcsin estimator.
         """
-        from scipy.special import j0, j1
-
         signal = np.asarray(signal, dtype=float)
         time = np.asarray(time, dtype=float)
         if signal.ndim != 1 or time.ndim != 1 or signal.size != time.size:
