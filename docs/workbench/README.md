@@ -275,3 +275,11 @@ python scripts/stress_workbench_realtime.py --minutes 10
 - 光功率统计遵循曲线显隐状态，隐藏曲线不显示统计行。
 - RMS 按 `sqrt(mean(x²))` 计算；非有限数据点不参与统计，空序列显示无有效数据。
 - 浏览器回归测试验证统计字段和 `[3, 4]` 的 min/max/mean/RMS 计算结果。
+
+
+## 当前波形窗口统计 CSV 导出
+
+- 新增“导出当前窗口统计 CSV”按钮，导出当前已加载窗口的统计摘要，而非整条历史记录。
+- CSV 列为 signal、unit、sample_count、min、max、mean、rms；包含输入角速度、解调角速度及当前可见的光功率曲线。
+- 光功率曲线显隐状态影响统计导出内容；导出文件使用 UTF-8 BOM 和 CRLF，便于桌面表格软件识别。
+- Playwright 验证浏览器下载触发、文件扩展名、编码读取及关键统计字段。
