@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import time
 import tracemalloc
 from datetime import datetime, timezone
@@ -115,7 +116,14 @@ def main() -> None:
                 "The run is persisted as a real history entry; use a dedicated ROG_WORKBENCH_HOME for isolation.",
             ],
         }
-        print(json.dumps(report, ensure_ascii=False, indent=2))
+        rendered = json.dumps(report, ensure_ascii=False, indent=2)
+        print(rendered)
+        report_path = os.environ.get("ROG_STRESS_REPORT")
+        if report_path:
+            from pathlib import Path
+            destination = Path(report_path)
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(rendered, encoding="utf-8")
     finally:
         tracemalloc.stop()
 
