@@ -341,3 +341,10 @@ python scripts/noise_sweep_workbench.py --noise-levels 0,0.05,0.1,0.2,0.4 --seed
 - `noise-sweep-report.json`：完整实验条件、逐次结果和汇总结果。
 
 该扫描调用批量仿真服务，使用零相位滤波；实时流使用因果 SOS 滤波且噪声按帧生成。因此批量扫描用于噪声敏感性分析，不应直接宣称与实时模式数值等价。当前脚本为离线实验工具，不自动创建工作台历史记录。
+
+
+## CI 中执行噪声敏感性实验
+
+Ubuntu 工作流在单元测试和短时实时 benchmark 后，执行默认 5 个噪声水平 × 5 个固定随机种子的 25 次批量实验，并上传 `rog-noise-sensitivity-report` 制品。制品包括逐次 CSV、分组汇总 CSV 和 JSON 完整报告。Windows 工作流继续执行跨平台单测，不重复执行该批量实验。
+
+CI 实验固定时长 0.1 s、输入角速度 0.05 rad/s、FOGConfig 默认参数和滤波截止频率；此结果是自动化环境下的可复现实验样本，不等同于 Windows 桌面实机性能或实时 WebSocket 路径评测。
