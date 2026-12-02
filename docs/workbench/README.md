@@ -191,7 +191,7 @@ python scripts/stress_workbench_realtime.py --minutes 5
 python scripts/stress_workbench_realtime.py --minutes 10
 ```
 
-脚本会逐帧计算并写入 SQLite，输出样本数、chunk 数、运行耗时、tracemalloc 峰值、可选进程 RSS 和数据库/WAL 占用。安装 `psutil` 后可采集进程 RSS。可设置 `ROG_STRESS_REPORT` 将结果另存为 JSON。脚本失败时会清理当前未完成运行的 chunk。该压力测试尚未在本轮自动执行，必须实际运行并保留报告后才可判定通过。
+脚本会逐帧计算并写入 SQLite，输出样本数、chunk 数、运行耗时、tracemalloc 峰值、可选进程 RSS 和数据库/WAL 占用。安装 `psutil` 后可采集进程 RSS。可设置 `ROG_STRESS_REPORT` 将结果另存为 JSON。脚本失败时会清理当前未完成运行的 chunk。2026-12-02 的 GitHub Actions 已实际完成 1/5/10 分钟三档隔离压力运行，报告制品及实测数据见 `ROG_WORKBENCH_R1_PLAN.md` 的“长时存储压力验证结果”章节。该测试覆盖增量计算与 SQLite 存储，不等同于 WebSocket/browser 端到端实时播放测试。
 
 
 ## 历史视窗交互
