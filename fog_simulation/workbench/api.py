@@ -4,6 +4,7 @@ from __future__ import annotations
 import asyncio
 import csv
 import io
+import logging
 from time import perf_counter
 from pathlib import Path
 from typing import Literal
@@ -235,6 +236,8 @@ async def realtime_simulation(websocket: WebSocket):
     """Incrementally compute cycle-aligned FOG frames and stream them to UI."""
     await websocket.accept()
     command_task = None
+    run_id = None
+    persisted = False
     try:
         payload = await websocket.receive_json()
         request = RealtimeStartRequest.model_validate(payload)
@@ -271,7 +274,6 @@ async def realtime_simulation(websocket: WebSocket):
         last_send_ms = 0.0
         send_durations_ms = []
         pacing_lags_ms = []
-        run_id = None
         started = False
 
         while True:
@@ -384,6 +386,7 @@ async def realtime_simulation(websocket: WebSocket):
         }
         result["diagnostics"]["stream_transport"] = stream_transport
         save_run(result)
+        persisted = True
         await websocket.send_json({
             "type": "completed",
             "run_id": result["run_id"],
@@ -413,3 +416,15 @@ async def realtime_simulation(websocket: WebSocket):
             "device_state": "error",
         })
         await websocket.close(code=1011)
+
+    finally:
+        if command_task is not None:
+            command_task.cancel()
+        if run_id is not None and not persisted:
+            try:
+                delete_run_chunks(run_id)
+            except Exception:
+                logging.getLogger(__name__).exception(
+                    "Could not clean interrupted realtime session %s; startup recovery will retry",
+                    run_id,
+                )
