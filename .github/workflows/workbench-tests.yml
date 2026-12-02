@@ -28,6 +28,12 @@ jobs:
       - name: Run reproducible noise-level sensitivity sweep
         if: matrix.os == 'ubuntu-latest'
         run: python scripts/noise_sweep_workbench.py --duration 0.1 --omega 0.05 --output artifacts/rog-noise-sweep
+      - name: Run isolated one-minute SQLite storage stress test
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          ROG_WORKBENCH_HOME: ${{ runner.temp }}/rog-stress-home
+          ROG_STRESS_REPORT: artifacts/rog-stress/one-minute-report.json
+        run: python scripts/stress_workbench_realtime.py --minutes 1 --frame-cycles 20
       - name: Upload noise sensitivity experiment report
         if: matrix.os == 'ubuntu-latest' && always()
         uses: actions/upload-artifact@v4
@@ -37,6 +43,13 @@ jobs:
             artifacts/rog-noise-sweep/noise-sweep-replicates.csv
             artifacts/rog-noise-sweep/noise-sweep-summary.csv
             artifacts/rog-noise-sweep/noise-sweep-report.json
+          if-no-files-found: warn
+      - name: Upload one-minute storage stress report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-one-minute-storage-stress
+          path: artifacts/rog-stress/one-minute-report.json
           if-no-files-found: warn
 
   browser-smoke:
