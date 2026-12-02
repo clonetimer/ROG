@@ -495,3 +495,33 @@ def test_failed_chunk_write_rolls_back_session(monkeypatch):
     assert history.chunk_count("recovered") == 1
     assert history.cleanup_interrupted_sessions() == 1
     assert history.database_integrity_check()["ok"]
+
+
+def test_realtime_failed_second_chunk_cleans_partial_history(monkeypatch):
+    import sqlite3
+    from fog_simulation.workbench import api
+
+    append = history.append_run_chunk
+
+    def fail_second(run_id, chunk_index, chunk):
+        if chunk_index == 1:
+            raise sqlite3.OperationalError("simulated storage failure")
+        append(run_id, chunk_index, chunk)
+
+    monkeypatch.setattr(api, "append_run_chunk", fail_second)
+    with client.websocket_connect("/ws/realtime") as websocket:
+        websocket.send_json({"simulation": {
+            "duration_s": 0.06, "angular_velocity_rad_s": 0.05,
+            "noise_level": 0, "random_seed": 42,
+        }, "playback_speed": 10})
+        assert websocket.receive_json()["type"] == "preparing"
+        started = websocket.receive_json()
+        assert started["type"] == "started"
+        assert websocket.receive_json()["type"] == "frame"
+        error = websocket.receive_json()
+        assert error["type"] == "error"
+        assert "simulated storage failure" in error["detail"]
+    assert history.chunk_count(started["run_id"]) == 0
+    assert not history.run_exists(started["run_id"])
+    assert history.database_integrity_check()["ok"]
+    assert history.cleanup_interrupted_sessions() == 0
