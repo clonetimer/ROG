@@ -196,6 +196,26 @@ historyCanvas.title='在输入角速度曲线上拖动，选择局部历史时�
 historyCanvas.addEventListener('pointerdown',event=>{if(!selectedHistoryRun||!lastResult?.signals?.time_s?.length)return;const rect=historyCanvas.getBoundingClientRect();historyDragStart={x:Math.max(12,Math.min(rect.width-12,event.clientX-rect.left)),rect,runId:selectedHistoryRun.run_id,range:[Math.min(...lastResult.signals.time_s),Math.max(...lastResult.signals.time_s)]};historyCanvas.setPointerCapture(event.pointerId)});
 historyCanvas.addEventListener('pointerup',event=>{if(!historyDragStart)return;const drag=historyDragStart;historyDragStart=null;if(drag.runId!==selectedHistoryRun?.run_id)return;const x=Math.max(12,Math.min(drag.rect.width-12,event.clientX-drag.rect.left));const left=Math.min(x,drag.x),right=Math.max(x,drag.x);if(right-left<8)return;const span=drag.range[1]-drag.range[0],width=Math.max(1,drag.rect.width-24);const start=drag.range[0]+(left-12)/width*span,end=drag.range[0]+(right-12)/width*span;if(end<=start)return;$('historyWindowStart').value=start.toFixed(6);$('historyWindowEnd').value=end.toFixed(6);$('historyWindowSeek').max=String(Math.max(0,Number(selectedHistoryRun.input.sample_count)/Number(selectedHistoryRun.input.sampling_rate_hz)-(end-start)));$('historyWindowSeek').value=String(start);loadHistoryWindow()});
 historyCanvas.addEventListener('pointercancel',()=>{historyDragStart=null});
+historyCanvas.addEventListener('wheel',event=>{
+ if(!selectedHistoryRun||!lastResult?.signals?.time_s?.length)return;
+ event.preventDefault();
+ const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs;
+ const oldStart=Number($('historyWindowStart').value),oldEnd=Number($('historyWindowEnd').value),oldSpan=oldEnd-oldStart;
+ const factor=event.deltaY<0?0.8:1.25,maxSpan=Math.min(duration,2000000/fs),newSpan=Math.max(Math.min(100/fs,maxSpan),Math.min(maxSpan,oldSpan*factor));
+ const rect=historyCanvas.getBoundingClientRect(),fraction=Math.max(0,Math.min(1,(event.clientX-rect.left-12)/Math.max(1,rect.width-24)));
+ const anchorTime=oldStart+fraction*oldSpan;
+ const start=Math.max(0,Math.min(duration-newSpan,anchorTime-fraction*newSpan)),end=start+newSpan;
+ $('historyWindowStart').value=start.toFixed(6);$('historyWindowEnd').value=end.toFixed(6);
+ $('historyWindowSeek').max=String(Math.max(0,duration-newSpan));$('historyWindowSeek').value=String(start);
+ loadHistoryWindow();
+},{passive:false});
+historyCanvas.addEventListener('dblclick',()=>{
+ if(!selectedHistoryRun)return;
+ const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs,span=Math.min(duration,2000000/fs);
+ $('historyWindowStart').value='0';$('historyWindowEnd').value=span.toFixed(6);
+ $('historyWindowSeek').max=String(Math.max(0,duration-span));$('historyWindowSeek').value='0';
+ loadHistoryWindow();
+});
 $('historyWindowSeek').oninput=()=>{const span=Math.max(0,Number($('historyWindowEnd').value)-Number($('historyWindowStart').value));$('historyWindowStart').value=Number($('historyWindowSeek').value).toFixed(6);$('historyWindowEnd').value=(Number($('historyWindowSeek').value)+span).toFixed(6)};
 $('historyWindow1s').onclick=()=>setHistoryWindowSpan(1);
 $('historyWindow5s').onclick=()=>setHistoryWindowSpan(5);
