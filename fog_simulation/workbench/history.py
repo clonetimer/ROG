@@ -98,7 +98,11 @@ def save_run(result: dict[str, Any]) -> None:
                )""",
             (MAX_HISTORY_RUNS,),
         )
-        connection.execute("DELETE FROM run_chunks WHERE run_id NOT IN (SELECT run_id FROM runs)")
+        connection.execute("""DELETE FROM run_chunks
+            WHERE run_id NOT IN (SELECT run_id FROM runs)
+              AND run_id NOT IN (SELECT run_id FROM run_sessions WHERE status = 'running')""")
+        connection.execute("""DELETE FROM run_sessions
+            WHERE status = 'completed' AND run_id NOT IN (SELECT run_id FROM runs)""")
         connection.commit()
 
 
