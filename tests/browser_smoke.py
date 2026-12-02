@@ -86,6 +86,8 @@ def main() -> None:
             second_run = page.evaluate("""async () => {
                 const payload = buildPayload();
                 payload.angular_velocity_rad_s = 0.08;
+                payload.noise_level = 0.25;
+                payload.random_seed = 20261202;
                 return await new Promise((resolve, reject) => {
                     const protocol = location.protocol === "https:" ? "wss" : "ws";
                     const socket = new WebSocket(protocol + "://" + location.host + "/ws/realtime");
@@ -110,6 +112,8 @@ def main() -> None:
             assert "误差 RMS" in compare_stats
             assert "光功率残差 RMS" in compare_stats
             assert "SNR 改善" in compare_stats
+            compare_info = page.locator("#compareInfo").inner_text()
+            assert "A噪声" in compare_info and "B噪声 0.25" in compare_info
             with page.expect_download() as comparison_download_info:
                 page.locator("#compareExportCsv").click()
             comparison_download = comparison_download_info.value
@@ -119,6 +123,9 @@ def main() -> None:
             comparison_csv = comparison_path.read_text(encoding="utf-8-sig")
             assert "snr_improvement_db" in comparison_csv
             assert "angular_velocity_error_rms_rad_s" in comparison_csv
+            assert "noise_level" in comparison_csv and "random_seed" in comparison_csv
+            assert "input_angular_velocity_rad_s" in comparison_csv
+            assert "0.25" in comparison_csv and "20261202" in comparison_csv
             page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('DB 完整')")
             history_button = page.locator("#historyList button").first
             assert history_button.count() == 1
