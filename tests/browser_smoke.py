@@ -117,6 +117,17 @@ def main() -> None:
             assert stats_math["min"] == 3 and stats_math["max"] == 4
             assert stats_math["mean"] == 3.5
             assert abs(stats_math["rms"] - (12.5 ** 0.5)) < 1e-12
+            with page.expect_download() as stats_download_info:
+                page.locator("#statsCsvExport").click()
+            stats_download = stats_download_info.value
+            assert stats_download.suggested_filename.endswith(".csv")
+            stats_path = ARTIFACT_DIR / "window-statistics.csv"
+            stats_download.save_as(stats_path)
+            stats_csv = stats_path.read_text(encoding="utf-8-sig")
+            assert "input_angular_velocity" in stats_csv
+            assert "demodulated_angular_velocity" in stats_csv
+            assert "interference_optical_power" in stats_csv
+            assert "sample_count,min,max,mean,rms" in stats_csv
             c1_range = page.locator("#c1").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             c2_range = page.locator("#c2").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             assert c1_range == c2_range
