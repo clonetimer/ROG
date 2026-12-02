@@ -8,7 +8,24 @@
 
 ## 安装与启动
 
-在仓库根目录执行：
+### Windows 一键启动（推荐）
+
+在仓库根目录使用 PowerShell：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\\scripts\\start_workbench_windows.ps1
+```
+
+脚本会检查 Python 3.13+、创建项目虚拟环境、安装依赖、启动本地服务并打开浏览器。默认地址为 http://127.0.0.1:8000。停止服务：
+
+```powershell
+.\\scripts\\stop_workbench_windows.ps1
+```
+
+可指定其他本地端口，例如 `.\\scripts\\start_workbench_windows.ps1 -Port 8765`。数据保存在 `%LOCALAPPDATA%\\ROG\\workbench`，日志也保存在该目录。
+
+### 手动启动（Windows / Linux / macOS）
 
 ```bash
 python -m venv .venv
@@ -17,17 +34,11 @@ python -m venv .venv
 # Linux/macOS
 source .venv/bin/activate
 
-python -m pip install -e ".[dev]"
+python -m pip install -e .
 rog-workbench
 ```
 
-浏览器打开 http://127.0.0.1:8000 。服务默认只监听本机回环地址，不应在未经安全加固的情况下暴露到局域网或公网。
-
-也可以使用：
-
-```bash
-python -m fog_simulation.workbench.cli
-```
+也可以使用 `python -m fog_simulation.workbench.cli` 启动。环境变量 `ROG_WORKBENCH_PORT` 可配置端口，默认 8000；服务始终绑定 `127.0.0.1`，不应在未经安全加固的情况下暴露到局域网或公网。
 
 ## 当前能力
 
