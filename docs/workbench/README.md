@@ -177,3 +177,10 @@ python scripts/stress_workbench_realtime.py --minutes 10
 ```
 
 脚本会逐帧计算并写入 SQLite，输出样本数、chunk 数、运行耗时、tracemalloc 峰值、可选进程 RSS 和数据库/WAL 占用。若需要 RSS 指标，额外安装 `psutil`。这项测试会生成正式历史记录；建议使用独立数据目录。
+
+
+## 手动长时压力验收（GitHub Actions）
+
+仓库新增 `ROG long-duration realtime stress` 手动工作流，可选择 1、5 或 10 分钟，并指定每帧完整调制周期数。工作流在隔离的 runner 临时目录运行，安装 psutil 采集进程 RSS，结束后执行 SQLite integrity_check，并上传 JSON 报告制品。
+
+入口：GitHub Actions → ROG long-duration realtime stress → Run workflow。该工作流不会在每次 PR CI 中自动运行，避免常规 CI 被 10 分钟负载拖慢。只有人工触发并取得成功日志及报告，才登记对应时长的压力验收通过。
