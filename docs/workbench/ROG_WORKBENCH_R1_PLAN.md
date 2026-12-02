@@ -317,3 +317,5 @@ CI run `46900481847`：Ubuntu 92 passed、Windows 92 passed、Chromium browser-s
 - 新增 Windows PowerShell 一键启动与停止脚本：检查 Python 3.13+、创建 `.venv`、安装项目、以隐藏进程启动服务、健康检查后打开浏览器；停止脚本校验 PID 对应的命令行，避免误杀无关进程。数据与日志默认放在 `%LOCALAPPDATA%\\ROG\\workbench`。
 - 新增 CLI 单元测试覆盖默认端口、可配置端口及非法端口。
 - Windows 桌面真人验收仍未由 CI 代替；PowerShell 脚本需在实际 Windows 桌面环境执行确认。
+
+- Windows 启动脚本增加 `-NoBrowser`，供无桌面 CI 环境进行真实启动/健康检查；Windows CI 增加 PowerShell AST 语法解析检查，防止启动/停止脚本语法错误进入交付分支。
