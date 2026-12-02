@@ -328,3 +328,12 @@ CI run `46908534442` 全部通过：Ubuntu 97 passed、Windows 97 passed；两�
 该 CI 的 10 分钟压力运行：6,000,000 samples、30,000 chunks、336.40 s 计算+SQLite、17,836 samples/s、tracemalloc peak 1.289 MiB、RSS 141.63→144.05 MiB、DB 157,044,736 bytes、WAL 0 B。此吞吐高于上一轮 9,931 samples/s，表明 CI runner 负载/性能波动显著；不得以两次结果的差异推断单纯代码优化。仍是离线计算+SQLite压力测试，不等同于 WebSocket/browser paced E2E。
 
 本轮进一步新增 `scripts/smoke_workbench_windows_launcher.ps1`，在 Windows CI 中调用实际启动脚本（`-NoBrowser`），分配动态本地端口，检查 PID 文件和 `/api/health`，再调用停止脚本并确认进程退出及 PID 文件清理。Windows CI 将执行该完整启停链路，而不只做 PowerShell AST 语法解析。提交 `80042df1`、`0d8430ea`；该新增启停流程等待下一轮 CI 结果。
+
+
+## Windows 启停链路验收与源码交付包（2026-12-02）
+
+CI run `46912054855` 全部通过：Ubuntu 97 passed、Windows 97 passed；两平台真实 CLI 子进程启动与 HTTP health/homepage smoke 通过；Windows PowerShell AST 语法检查通过；Windows 一键启动脚本实际启动服务、健康检查并由停止脚本终止进程的生命周期 smoke 通过；Chromium browser-smoke、5/10 分钟 SQLite 压力任务均通过。
+
+本轮 10 分钟压力结果：6,000,000 samples、30,000 chunks、586.08 s 计算+SQLite、10,237 samples/s、tracemalloc peak 1.302 MiB、RSS 140.59→145.11 MiB、数据库 157,028,352 bytes、WAL 0 B。该次吞吐刚好略高于 10 kHz 样本速率；这仅是隔离计算+SQLite 脚本的平均处理吞吐，不代表 WebSocket/browser paced end-to-end 或在任意用户硬件上保证实时。
+
+新增 `source-package` CI job：只有 Ubuntu/Windows tests、browser-smoke、5/10 分钟压力任务全部成功后，才通过 `git archive` 生成不含 `.git` 元数据的 R1 源码 ZIP，并上传 SHA-256 校验文件。文档说明校验方式、Windows 启动步骤和 Python 3.13+ 前置条件。源码 ZIP 不是 EXE 安装程序；此 job 新增后仍待下一轮 CI 验证。
