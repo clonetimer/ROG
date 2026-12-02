@@ -23,7 +23,7 @@ Set-ExecutionPolicy -Scope Process Bypass
 .\\scripts\\stop_workbench_windows.ps1
 ```
 
-可指定其他本地端口，例如 `.\\scripts\\start_workbench_windows.ps1 -Port 8765`。数据保存在 `%LOCALAPPDATA%\\ROG\\workbench`，日志也保存在该目录。
+可指定其他本地端口，例如 `.\\scripts\\start_workbench_windows.ps1 -Port 8765`。首次启动会创建虚拟环境并安装依赖，后续启动直接复用；更新仓库代码后，如依赖有变化，可执行 `.\\scripts\\start_workbench_windows.ps1 -Update` 更新安装。数据保存在 `%LOCALAPPDATA%\\ROG\\workbench`，日志也保存在该目录。
 
 ### 手动启动（Windows / Linux / macOS）
 
