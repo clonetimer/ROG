@@ -1,6 +1,9 @@
 name: ROG long-duration realtime stress
 
 on:
+  push:
+    branches: ["feature/rog-workbench-r1"]
+    paths: [".github/workflows/long-stress.yml", "scripts/stress_workbench_realtime.py"]
   workflow_dispatch:
     inputs:
       minutes:
