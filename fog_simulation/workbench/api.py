@@ -182,6 +182,8 @@ def export_simulation_csv(run_id: str):
 def simulation_window(run_id: str, start_sample: int = 0, end_sample: int = 10000):
     if not run_exists(run_id):
         raise HTTPException(status_code=404, detail="Simulation run not found")
+    if start_sample < 0:
+        raise HTTPException(status_code=422, detail="start_sample must be non-negative")
     if end_sample <= start_sample:
         raise HTTPException(status_code=422, detail="end_sample must be greater than start_sample")
     if end_sample - start_sample > 2_000_000:
