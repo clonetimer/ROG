@@ -527,8 +527,22 @@ def test_realtime_sqlite_second_chunk_failure_cleans_partial_history():
     with history._connection() as connection:
         connection.execute("DROP TRIGGER reject_second_realtime_chunk")
         connection.commit()
-    history.append_run_chunk("recovered-after-websocket-failure", 0, {
+    recovered_id = "recovered-after-websocket-failure"
+    history.append_run_chunk(recovered_id, 0, {
         "start_sample": 0, "time_s": [0.0],
     })
-    assert history.chunk_count("recovered-after-websocket-failure") == 1
+    assert history.chunk_count(recovered_id) == 1
+    history.save_run({
+        "run_id": recovered_id,
+        "created_at": "2026-12-02T14:10:00+00:00",
+        "status": "completed",
+        "input": {
+            "duration_s": 0.0001,
+            "angular_velocity_type": "constant",
+            "sample_count": 1,
+        },
+        "signals": {},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    assert history.run_exists(recovered_id)
     assert history.database_integrity_check()["ok"]
