@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [int]$Port = 8000,
-    [switch]$NoBrowser
+    [switch]$NoBrowser,
+    [switch]$Update
 )
 
 $ErrorActionPreference = "Stop"
@@ -15,6 +16,7 @@ $StderrLog = Join-Path $DataRoot "server-error.log"
 if ($Port -lt 1 -or $Port -gt 65535) { throw "Port must be between 1 and 65535." }
 New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
 
+$CreatedVenv = $false
 if (-not (Test-Path $VenvPython)) {
     $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
     if ($PythonCommand) {
@@ -33,14 +35,17 @@ if (-not (Test-Path $VenvPython)) {
         & python -m venv (Join-Path $RepoRoot ".venv")
     }
     if ($LASTEXITCODE -ne 0) { throw "Failed to create the project virtual environment." }
+    $CreatedVenv = $true
 }
 
 & $VenvPython -c "import sys; assert sys.version_info >= (3,13), sys.version"
 if ($LASTEXITCODE -ne 0) { throw "The existing .venv does not use Python 3.13+; remove .venv and rerun." }
 
-Write-Host "Installing ROG workbench dependencies..."
-& $VenvPython -m pip install -e $RepoRoot
-if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
+if ($CreatedVenv -or $Update) {
+    Write-Host "Installing ROG workbench dependencies..."
+    & $VenvPython -m pip install -e $RepoRoot
+    if ($LASTEXITCODE -ne 0) { throw "Dependency installation failed." }
+}
 
 $Listener = [System.Net.Sockets.TcpListener]::new([System.Net.IPAddress]::Loopback, $Port)
 try {
