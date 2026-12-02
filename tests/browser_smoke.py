@@ -83,6 +83,30 @@ def main() -> None:
             assert int(page.locator("#c1").get_attribute("data-sample-count")) == 1000
             assert page.locator(".device-workbench").get_attribute("data-state") == "complete"
             assert page.locator("#fogDeviceSvg").evaluate("(svg) => svg.animationsPaused()")
+            second_run = page.evaluate("""async () => {
+                const payload = buildPayload();
+                payload.angular_velocity_rad_s = 0.08;
+                return await new Promise((resolve, reject) => {
+                    const protocol = location.protocol === "https:" ? "wss" : "ws";
+                    const socket = new WebSocket(protocol + "://" + location.host + "/ws/realtime");
+                    const timeout = setTimeout(() => { socket.close(); reject(new Error("second comparison run timed out")); }, 20000);
+                    socket.onopen = () => socket.send(JSON.stringify({simulation: payload, playback_speed: 10}));
+                    socket.onmessage = event => {
+                        const message = JSON.parse(event.data);
+                        if (message.type === "completed") { clearTimeout(timeout); socket.close(); resolve(message.run_id); }
+                        if (message.type === "error") { clearTimeout(timeout); socket.close(); reject(new Error(message.detail)); }
+                    };
+                    socket.onerror = () => { clearTimeout(timeout); reject(new Error("second comparison websocket failed")); };
+                });
+            }""")
+            assert second_run
+            page.evaluate("refreshHistory()")
+            page.wait_for_function("document.querySelectorAll('#compareRunA option').length >= 3")
+            page.locator("#compareRunA").select_option(index=1)
+            page.locator("#compareRunB").select_option(index=2)
+            page.locator("#compareRuns").click()
+            page.wait_for_function("() => document.querySelector('#compareInfo').textContent.includes('时间戳线性插值对齐')")
+            assert "误差 RMS" in page.locator("#compareStats").inner_text()
             page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('DB 完整')")
             history_button = page.locator("#historyList button").first
             assert history_button.count() == 1
