@@ -106,7 +106,19 @@ def main() -> None:
             page.locator("#compareRunB").select_option(index=2)
             page.locator("#compareRuns").click()
             page.wait_for_function("() => document.querySelector('#compareInfo').textContent.includes('时间戳线性插值对齐')")
-            assert "误差 RMS" in page.locator("#compareStats").inner_text()
+            compare_stats = page.locator("#compareStats").inner_text()
+            assert "误差 RMS" in compare_stats
+            assert "光功率残差 RMS" in compare_stats
+            assert "SNR 改善" in compare_stats
+            with page.expect_download() as comparison_download_info:
+                page.locator("#compareExportCsv").click()
+            comparison_download = comparison_download_info.value
+            assert comparison_download.suggested_filename == "rog-two-run-comparison.csv"
+            comparison_path = ARTIFACT_DIR / "two-run-comparison.csv"
+            comparison_download.save_as(comparison_path)
+            comparison_csv = comparison_path.read_text(encoding="utf-8-sig")
+            assert "snr_improvement_db" in comparison_csv
+            assert "angular_velocity_error_rms_rad_s" in comparison_csv
             page.wait_for_function("() => document.querySelector('#historyStats').textContent.includes('DB 完整')")
             history_button = page.locator("#historyList button").first
             assert history_button.count() == 1
