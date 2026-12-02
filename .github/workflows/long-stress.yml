@@ -1,0 +1,46 @@
+name: ROG long-duration realtime stress
+
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: "Realtime storage stress duration"
+        required: true
+        type: choice
+        options:
+          - "1"
+          - "5"
+          - "10"
+      frame_cycles:
+        description: "Complete modulation cycles per frame"
+        required: true
+        default: "20"
+        type: string
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      ROG_WORKBENCH_HOME: ${{ runner.temp }}/rog-stress-data
+      ROG_STRESS_REPORT: artifacts/rog-stress-${{ inputs.minutes }}min.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install simulation and RSS dependencies
+        run: python -m pip install -e ".[dev]" psutil
+      - name: Run long-duration incremental simulation and SQLite persistence
+        run: python scripts/stress_workbench_realtime.py --minutes ${{ inputs.minutes }} --frame-cycles ${{ inputs.frame_cycles }}
+      - name: Check SQLite integrity after stress run
+        run: |
+          python -c "import os; from fog_simulation.workbench.history import database_integrity_check; result=database_integrity_check(); print(result); raise SystemExit(0 if result['ok'] else 1)"
+      - name: Upload stress report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-realtime-stress-${{ inputs.minutes }}min
+          path: artifacts/rog-stress-${{ inputs.minutes }}min.json
+          if-no-files-found: warn
