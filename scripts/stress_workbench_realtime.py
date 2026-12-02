@@ -19,7 +19,7 @@ from datetime import datetime, timezone
 
 from fog_simulation.config.config import FOGConfig
 from fog_simulation.workbench import WorkbenchRunRequest
-from fog_simulation.workbench.history import append_run_chunk, history_stats, save_run
+from fog_simulation.workbench.history import append_run_chunk, delete_run_chunks, history_stats, save_run
 from fog_simulation.workbench.streaming import iter_workbench_frames
 
 
@@ -124,6 +124,10 @@ def main() -> None:
             destination = Path(report_path)
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_text(rendered, encoding="utf-8")
+    except Exception:
+        if run_id is not None:
+            delete_run_chunks(run_id)
+        raise
     finally:
         tracemalloc.stop()
 
