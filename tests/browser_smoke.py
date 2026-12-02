@@ -153,14 +153,20 @@ def main() -> None:
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('个原始采样点') && document.querySelector('#samples').textContent !== '600'")
             dragged_samples = int(page.locator("#samples").inner_text().replace(",", ""))
             assert 0 < dragged_samples < 600
-            page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.5, canvas_box["y"] + canvas_box["height"] * 0.5)
-            page.mouse.wheel(0, -120)
+            previous_span = page.evaluate("Number(document.querySelector('#historyWindowEnd').value) - Number(document.querySelector('#historyWindowStart').value)")
+            page.locator("#c1").evaluate("""canvas => {
+                const rect = canvas.getBoundingClientRect();
+                canvas.dispatchEvent(new WheelEvent("wheel", {bubbles:true, cancelable:true, deltaY:-120, clientX:rect.left + rect.width / 2, clientY:rect.top + rect.height / 2}));
+            }""")
+            wheel_span = float(page.locator("#c1").get_attribute("data-last-wheel-span"))
+            assert wheel_span < previous_span
+            assert page.locator("#c1").get_attribute("data-last-wheel") == "zoom-in"
             page.wait_for_function(
                 "(previous) => Number(document.querySelector('#samples').textContent.replaceAll(',', '')) < previous",
                 arg=dragged_samples,
                 timeout=5000,
             )
-            page.locator("#c1").dblclick()
+            page.locator("#c1").dispatch_event("dblclick")
             page.wait_for_function(
                 "() => document.querySelector('#samples').textContent.replaceAll(',', '') === '1000'",
                 timeout=5000,
