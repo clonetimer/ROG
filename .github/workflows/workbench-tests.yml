@@ -25,6 +25,17 @@ jobs:
         run: python -m pytest tests/ -q
       - name: Smoke test installed CLI startup and HTTP endpoints
         run: python scripts/smoke_workbench_startup.py
+      - name: Validate Windows launcher PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $scripts = @("scripts/start_workbench_windows.ps1", "scripts/stop_workbench_windows.ps1")
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Out-String | Write-Error }
+          }
       - name: Run short incremental realtime benchmark
         run: python scripts/benchmark_workbench_realtime.py --duration 0.2 --frame-cycles 20
       - name: Run reproducible noise-level sensitivity sweep
