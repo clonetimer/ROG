@@ -117,6 +117,18 @@ def main() -> None:
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('个原始采样点') && document.querySelector('#samples').textContent !== '600'")
             dragged_samples = int(page.locator("#samples").inner_text().replace(",", ""))
             assert 0 < dragged_samples < 600
+            page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.5, canvas_box["y"] + canvas_box["height"] * 0.5)
+            page.mouse.wheel(0, -120)
+            page.wait_for_function(
+                "(previous) => Number(document.querySelector('#samples').textContent.replaceAll(',', '')) < previous",
+                arg=dragged_samples,
+                timeout=5000,
+            )
+            page.locator("#c1").dblclick()
+            page.wait_for_function(
+                "() => document.querySelector('#samples').textContent.replaceAll(',', '') === '1000'",
+                timeout=5000,
+            )
             downsample_check = page.evaluate("""() => {
                 const source = Array.from({length: 100000}, (_, i) => Math.sin(i / 31));
                 source[54321] = 9;
