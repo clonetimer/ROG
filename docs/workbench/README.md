@@ -192,3 +192,11 @@ python scripts/stress_workbench_realtime.py --minutes 10
 ```
 
 脚本会逐帧计算并写入 SQLite，输出样本数、chunk 数、运行耗时、tracemalloc 峰值、可选进程 RSS 和数据库/WAL 占用。安装 `psutil` 后可采集进程 RSS。可设置 `ROG_STRESS_REPORT` 将结果另存为 JSON。脚本失败时会清理当前未完成运行的 chunk。该压力测试尚未在本轮自动执行，必须实际运行并保留报告后才可判定通过。
+
+
+## 历史视窗交互
+
+- 选择实时分块历史后，工作台显示起始/结束采样点输入框；默认先加载开头最多 10,000 个采样点。
+- 修改采样区间后点击“加载当前窗口”，浏览器调用 `/api/simulations/{run_id}/window`，只取重叠的 SQLite chunks 并绘制该局部波形。
+- 视窗请求最大 2,000,000 个原始采样点；窗口范围以半开区间 `[start_sample, end_sample)` 解释。
+- 旧批量历史仍使用兼容详情回放，没有 chunk 窗口接口；CSV 导出继续走服务端导出链接。
