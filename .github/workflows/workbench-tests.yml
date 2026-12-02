@@ -29,13 +29,17 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $scripts = @("scripts/start_workbench_windows.ps1", "scripts/stop_workbench_windows.ps1")
+          $scripts = @("scripts/start_workbench_windows.ps1", "scripts/stop_workbench_windows.ps1", "scripts/smoke_workbench_windows_launcher.ps1")
           foreach ($script in $scripts) {
             $tokens = $null
             $errors = $null
             [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$tokens, [ref]$errors) | Out-Null
             if ($errors.Count -gt 0) { $errors | Out-String | Write-Error }
           }
+      - name: Exercise Windows launcher start health and stop flow
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\\scripts\\smoke_workbench_windows_launcher.ps1
       - name: Run short incremental realtime benchmark
         run: python scripts/benchmark_workbench_realtime.py --duration 0.2 --frame-cycles 20
       - name: Run reproducible noise-level sensitivity sweep
