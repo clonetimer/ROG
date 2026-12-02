@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
-    [int]$Port = 8000
+    [int]$Port = 8000,
+    [switch]$NoBrowser
 )
 
 $ErrorActionPreference = "Stop"
@@ -84,7 +85,7 @@ if (-not $Healthy) {
     throw ("ROG workbench failed to start. Logs: " + $StderrLog + [Environment]::NewLine + $Details)
 }
 
-Start-Process $Url
+if (-not $NoBrowser) { Start-Process $Url }
 Write-Host ""
 Write-Host "ROG workbench is ready: $Url" -ForegroundColor Green
 Write-Host "Process ID: $($Process.Id)"
