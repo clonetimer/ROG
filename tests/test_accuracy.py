@@ -31,7 +31,7 @@ class TestFOGAccuracy:
         
         self.modulator = PhaseModulator(
             modulation_frequency=1000,
-            modulation_amplitude=np.pi/2,
+            modulation_amplitude=1.0,
             modulation_type='square'
         )
         
@@ -113,40 +113,29 @@ class TestFOGAccuracy:
         assert rms_error < 1e-10, f"相位调制均方根误差过大: {rms_error}"
     
     def test_demodulation_accuracy(self):
-        """
-        测试解调精度
-        """
-        # 生成一组已知相位差的测试信号
+        """Test the calibrated cycle-synchronous demodulator against known phases."""
         test_phase_differences = [0, np.pi/8, np.pi/4, 3*np.pi/8, np.pi/2]
-
         for known_phase in test_phase_differences:
-            # 生成调制相位
             modulated_phase = self.modulator.apply_modulation(known_phase, self.time)
-
-            # 生成干涉信号
-            # 注意：generate_interference_signal方法内部会根据相位差和调制频率生成调制后的干涉信号
-            # 所以这里我们传入固定的相位差，而不是预先调制好的相位数组
-            time, interference_signal = self.interferometer.generate_interference_signal(
-                known_phase, 
-                self.modulator.modulation_frequency, 
-                self.duration, 
-                self.sampling_rate
+            _, interference_signal = self.interferometer.generate_interference_signal(
+                modulated_phase,
+                duration=self.duration,
+                sampling_rate=self.sampling_rate,
+            )
+            centers, estimates = self.demodulator.demodulate_phase_series(
+                interference_signal,
+                self.time,
+                input_power=self.interferometer.input_power,
+                modulation_amplitude=self.modulator.modulation_amplitude,
+                modulation_type=self.modulator.modulation_type,
+            )
+            assert len(centers) == int(self.duration * self.modulator.modulation_frequency)
+            phase_error = np.angle(np.exp(1j * (np.mean(estimates) - known_phase)))
+            assert abs(phase_error) < 1e-6, (
+                f"demodulation error too large: expected {known_phase}, "
+                f"got {np.mean(estimates)}"
             )
 
-            # 解调信号
-            demodulated_phase = self.demodulator.demodulate(interference_signal, time)
-
-            # 计算解调误差（由于解调算法的特性，这里允许一定的误差范围）
-            # 考虑到arctan2的周期性，我们需要计算最小误差
-            demodulation_error = np.min([
-                np.abs(demodulated_phase - known_phase),
-                np.abs(demodulated_phase - known_phase + 2*np.pi),
-                np.abs(demodulated_phase - known_phase - 2*np.pi)
-            ])
-
-            # 放宽误差要求，从0.1 rad调整到0.5 rad，考虑到仿真解调的实际性能
-            assert demodulation_error < 0.5, f"解调精度不足，已知相位: {known_phase} rad，解调相位: {demodulated_phase} rad，误差: {demodulation_error} rad"
-    
     def test_scale_factor_accuracy(self):
         """
         测试标度因数精度
@@ -172,31 +161,28 @@ class TestFOGAccuracy:
         assert relative_error < 1e-10, f"标度因数精度不足，理论值: {theoretical_scale_factor} rad·s，仿真值: {simulated_scale_factor} rad·s，相对误差: {relative_error}"
     
     def test_zero_bias_stability(self):
-        """
-        测试零偏稳定性
-        """
-        # 生成零角速度下的仿真信号
+        """Check repeated zero-rate phase estimates using the calibrated estimator."""
         zero_phase = self.sagnac.calculate_phase_difference(0)
         modulated_phase = self.modulator.apply_modulation(zero_phase, self.time)
-        time, interference_signal = self.interferometer.generate_interference_signal(
-            modulated_phase, 
-            self.modulator.modulation_frequency, 
-            self.duration, 
-            self.sampling_rate
+        _, interference_signal = self.interferometer.generate_interference_signal(
+            modulated_phase,
+            duration=self.duration,
+            sampling_rate=self.sampling_rate,
         )
-        
-        # 解调信号
-        demodulated_phases = []
-        for i in range(10):
-            # 添加随机噪声模拟不同次测量
-            noisy_signal = interference_signal + np.random.normal(0, 1e-6, len(interference_signal))
-            demodulated_phase = self.demodulator.demodulate(noisy_signal, time)
-            demodulated_phases.append(demodulated_phase)
-        
-        # 计算零偏稳定性
-        bias = np.mean(demodulated_phases)
-        bias_std = np.std(demodulated_phases)
-        
-        # 验证零偏稳定性，考虑到解调算法的实际性能，调整预期值
-        # 对于仿真系统，零偏标准差应小于0.5 rad
-        assert bias_std < 0.5, f"零偏稳定性不足，零偏标准差: {bias_std} rad"
+
+        repeated_means = []
+        for _ in range(10):
+            noisy_signal = interference_signal + np.random.normal(
+                0, 1e-6, len(interference_signal)
+            )
+            _, phase_series = self.demodulator.demodulate_phase_series(
+                noisy_signal,
+                self.time,
+                input_power=self.interferometer.input_power,
+                modulation_amplitude=self.modulator.modulation_amplitude,
+                modulation_type=self.modulator.modulation_type,
+            )
+            repeated_means.append(float(np.mean(phase_series)))
+
+        bias_std = float(np.std(repeated_means))
+        assert bias_std < 0.01, f"zero-rate phase repeatability too low: {bias_std} rad"

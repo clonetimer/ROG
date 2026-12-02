@@ -34,9 +34,10 @@ class Interferometer:
         Returns:
             intensity: 干涉光强 (W)
         """
-        # 干涉光强公式：I = I0 * (1 + cosΔφ)
-        # 其中I0为输入光功率经过耦合器和光纤损耗后的功率
-        intensity = self.input_power * (1 + np.cos(phase_difference)) / 2
+        # Two-arm interference visibility follows the coupler power split.
+        # Equal splitting (0.5) gives unit visibility and the legacy expression.
+        visibility = 2 * np.sqrt(self.coupling_ratio * (1 - self.coupling_ratio))
+        intensity = self.input_power * (1 + visibility * np.cos(phase_difference)) / 2
         return intensity
     
     def calculate_output_power(self, phase_difference, fiber_length):
@@ -60,7 +61,7 @@ class Interferometer:
         output_power = intensity * loss_factor
         return output_power
     
-    def generate_interference_signal(self, phase, frequency=None, duration=None, sampling_rate=None):
+    def generate_interference_signal(self, phase, frequency=None, duration=None, sampling_rate=None, fiber_length_m=None):
         """
         生成干涉信号
         
@@ -71,6 +72,7 @@ class Interferometer:
             frequency: 调制频率 (Hz)，可选参数，仅当phase为标量时使用
             duration: 信号持续时间 (s)，可选参数，仅当phase为标量时使用
             sampling_rate: 采样率 (Hz)，可选参数，仅当phase为标量时使用
+            fiber_length_m: 光纤长度 (m)，用于应用 dB/km 损耗，可选
             
         Returns:
             time: 时间序列 (s)
@@ -94,7 +96,7 @@ class Interferometer:
                 modulated_phase = np.ones_like(time) * phase
                 
             # 计算干涉信号
-            signal = self.input_power * (1 + np.cos(modulated_phase)) / 2
+            signal = self.calculate_intensity(modulated_phase)
         else:
             # 如果是数组（已调制的相位），则直接使用该相位计算干涉信号
             # 生成时间序列
@@ -109,8 +111,14 @@ class Interferometer:
                 raise ValueError(f"相位数组长度({len(phase)})与时间序列长度({len(time)})不匹配")
             
             # 直接使用已调制的相位计算干涉信号
-            signal = self.input_power * (1 + np.cos(phase)) / 2
-        
+            signal = self.calculate_intensity(phase)
+
+        if fiber_length_m is not None:
+            if fiber_length_m < 0:
+                raise ValueError("fiber_length_m must be non-negative")
+            loss_factor = 10 ** (-self.loss * (fiber_length_m / 1000.0) / 10.0)
+            signal = signal * loss_factor
+
         return time, signal
     
     def set_parameters(self, input_power=None, coupling_ratio=None, loss=None):

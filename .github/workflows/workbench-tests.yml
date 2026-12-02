@@ -1,0 +1,147 @@
+name: ROG workbench tests
+
+on:
+  push:
+    branches: ["main", "feature/rog-workbench-r1"]
+  pull_request:
+    branches: ["main"]
+
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install package and test dependencies
+        run: python -m pip install -e ".[dev]"
+      - name: Run test suite
+        run: python -m pytest tests/ -q
+      - name: Smoke test installed CLI startup and HTTP endpoints
+        run: python scripts/smoke_workbench_startup.py
+      - name: Validate Windows launcher PowerShell syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $scripts = @("scripts/start_workbench_windows.ps1", "scripts/stop_workbench_windows.ps1", "scripts/smoke_workbench_windows_launcher.ps1")
+          foreach ($script in $scripts) {
+            $tokens = $null
+            $errors = $null
+            [System.Management.Automation.Language.Parser]::ParseFile((Resolve-Path $script), [ref]$tokens, [ref]$errors) | Out-Null
+            if ($errors.Count -gt 0) { $errors | Out-String | Write-Error }
+          }
+      - name: Exercise Windows launcher start health and stop flow
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\\scripts\\smoke_workbench_windows_launcher.ps1
+      - name: Run short incremental realtime benchmark
+        run: python scripts/benchmark_workbench_realtime.py --duration 0.2 --frame-cycles 20
+      - name: Run reproducible noise-level sensitivity sweep
+        if: matrix.os == 'ubuntu-latest'
+        run: python scripts/noise_sweep_workbench.py --duration 0.1 --omega 0.05 --output artifacts/rog-noise-sweep
+      - name: Run isolated one-minute SQLite storage stress test
+        if: matrix.os == 'ubuntu-latest'
+        env:
+          ROG_WORKBENCH_HOME: ${{ runner.temp }}/rog-stress-home
+          ROG_STRESS_REPORT: artifacts/rog-stress/one-minute-report.json
+        run: python scripts/stress_workbench_realtime.py --minutes 1 --frame-cycles 20
+      - name: Upload noise sensitivity experiment report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-noise-sensitivity-report
+          path: |
+            artifacts/rog-noise-sweep/noise-sweep-replicates.csv
+            artifacts/rog-noise-sweep/noise-sweep-summary.csv
+            artifacts/rog-noise-sweep/noise-sweep-report.json
+          if-no-files-found: warn
+      - name: Upload one-minute storage stress report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-one-minute-storage-stress
+          path: artifacts/rog-stress/one-minute-report.json
+          if-no-files-found: warn
+
+  storage-stress:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        minutes: [5, 10]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install stress dependencies
+        run: python -m pip install -e ".[dev]" psutil
+      - name: Run isolated long-duration storage stress
+        env:
+          ROG_WORKBENCH_HOME: ${{ runner.temp }}/rog-stress-${{ matrix.minutes }}
+          ROG_STRESS_REPORT: artifacts/rog-stress/report.json
+        run: python scripts/stress_workbench_realtime.py --minutes ${{ matrix.minutes }} --frame-cycles 20
+      - name: Verify report completeness
+        run: |
+          python -c "import json; r=json.load(open('artifacts/rog-stress/report.json')); assert r['actual_sample_count']==r['expected_sample_count']==r['history_storage']['stored_sample_count']; assert r['progress']==1 and r['history_storage']['run_count']==1; assert r['process_rss_before_mb'] is not None and r['process_rss_after_mb'] is not None"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: rog-storage-stress-${{ matrix.minutes }}-minutes
+          path: artifacts/rog-stress/report.json
+          if-no-files-found: error
+
+  browser-smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - name: Install workbench and browser dependencies
+        run: python -m pip install -e ".[browser]"
+      - name: Install Chromium
+        run: python -m playwright install --with-deps chromium
+      - name: Run device and realtime browser acceptance
+        run: python tests/browser_smoke.py
+      - name: Upload browser acceptance screenshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-workbench-browser-acceptance
+          path: artifacts/rog-workbench-browser.png
+          if-no-files-found: warn
+
+  source-package:
+    if: github.event_name == 'pull_request'
+    needs: [test, browser-smoke, storage-stress]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Create source delivery archive
+        run: |
+          mkdir -p artifacts
+          git archive --format=zip --prefix=ROG-workbench-R1/ HEAD -o artifacts/ROG-workbench-R1-source.zip
+          cd artifacts
+          sha256sum ROG-workbench-R1-source.zip > ROG-workbench-R1-source.zip.sha256
+          cat ROG-workbench-R1-source.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rog-workbench-r1-source-package
+          path: |
+            artifacts/ROG-workbench-R1-source.zip
+            artifacts/ROG-workbench-R1-source.zip.sha256
+          if-no-files-found: error
+          retention-days: 90

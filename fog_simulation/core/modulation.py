@@ -36,7 +36,11 @@ class PhaseModulator:
         """
         if self.modulation_type == 'square':
             # 生成方波调制信号
-            modulation_signal = self.modulation_amplitude * np.sign(np.sin(2 * np.pi * self.modulation_frequency * time))
+            modulation_signal = self.modulation_amplitude * np.where(
+                np.mod(self.modulation_frequency * np.asarray(time), 1.0) < 0.5,
+                1.0,
+                -1.0,
+            )
         elif self.modulation_type == 'sine':
             # 生成正弦波调制信号
             modulation_signal = self.modulation_amplitude * np.sin(2 * np.pi * self.modulation_frequency * time)
@@ -172,3 +176,101 @@ class Demodulator:
             self.modulation_frequency = modulation_frequency
         if sampling_rate is not None:
             self.sampling_rate = sampling_rate
+
+
+    def demodulate_phase_series(
+        self,
+        signal,
+        time,
+        input_power,
+        modulation_amplitude,
+        modulation_type="square",
+        fringe_visibility=1.0,
+        min_samples_per_cycle=8,
+    ):
+        """Estimate one unwrapped-principal Sagnac phase value per modulation cycle.
+
+        The DC component estimates cos(phase), while synchronous correlation
+        estimates sin(phase). Their calibrated atan2 combination avoids the
+        quadrant ambiguity of a single arcsin estimator.
+        """
+        signal = np.asarray(signal, dtype=float)
+        time = np.asarray(time, dtype=float)
+        if signal.ndim != 1 or time.ndim != 1 or signal.size != time.size:
+            raise ValueError("signal and time must be one-dimensional arrays of equal length")
+        if signal.size < min_samples_per_cycle:
+            raise ValueError("signal is too short for synchronous demodulation")
+        if not np.all(np.isfinite(signal)) or not np.all(np.isfinite(time)):
+            raise ValueError("signal and time must contain only finite values")
+        if not np.isfinite(input_power) or input_power <= 0:
+            raise ValueError("input_power must be finite and positive")
+        if not np.isfinite(modulation_amplitude) or modulation_amplitude <= 0:
+            raise ValueError("modulation_amplitude must be finite and positive")
+        if not np.isfinite(fringe_visibility) or not 0 < fringe_visibility <= 1:
+            raise ValueError("fringe_visibility must be in (0, 1]")
+        if modulation_type not in {"square", "sine"}:
+            raise ValueError("modulation_type must be 'square' or 'sine'")
+
+        dt = np.diff(time)
+        if dt.size == 0 or np.any(dt <= 0):
+            raise ValueError("time must be strictly increasing")
+        sampling_rate = 1.0 / float(np.median(dt))
+        samples_per_cycle_float = sampling_rate / self.modulation_frequency
+        samples_per_cycle = int(round(samples_per_cycle_float))
+        if samples_per_cycle < min_samples_per_cycle:
+            raise ValueError(
+                f"at least {min_samples_per_cycle} samples per modulation cycle are required"
+            )
+        if not np.isclose(samples_per_cycle_float, samples_per_cycle, rtol=0, atol=1e-6):
+            raise ValueError(
+                "sampling_rate / modulation_frequency must be an integer for cycle-synchronous demodulation"
+            )
+
+        phase_estimates = []
+        time_centers = []
+        complete_cycles = signal.size // samples_per_cycle
+        for cycle in range(complete_cycles):
+            start = cycle * samples_per_cycle
+            stop = start + samples_per_cycle
+            block_signal = signal[start:stop]
+            block_time = time[start:stop]
+
+            modulation_reference = np.sin(
+                2 * np.pi * self.modulation_frequency * block_time
+            )
+            if modulation_type == "square":
+                modulation_reference = np.where(
+                    np.mod(self.modulation_frequency * block_time, 1.0) < 0.5,
+                    1.0,
+                    -1.0,
+                )
+                synchronous_reference = modulation_reference
+            else:
+                synchronous_reference = modulation_reference
+
+            # Use the exact discrete-time waveform gains for this sampled cycle,
+            # avoiding bias from finite samples-per-period quadrature.
+            cos_gain = float(np.mean(np.cos(
+                modulation_amplitude * modulation_reference
+            )))
+            sin_gain = float(np.mean(
+                np.sin(modulation_amplitude * modulation_reference)
+                * synchronous_reference
+            ))
+            if abs(sin_gain) < 1e-6 or abs(cos_gain) < 1e-6:
+                raise ValueError(
+                    "modulation amplitude makes the calibrated I/Q phase estimate ill-conditioned"
+                )
+
+            mean_signal = float(np.mean(block_signal))
+            correlation = float(np.mean(
+                (block_signal - mean_signal) * synchronous_reference
+            ))
+            cos_phase = (2.0 * mean_signal / input_power - 1.0) / (fringe_visibility * cos_gain)
+            sin_phase = -2.0 * correlation / (input_power * fringe_visibility * sin_gain)
+            phase_estimates.append(float(np.arctan2(sin_phase, cos_phase)))
+            time_centers.append(float(np.mean(block_time)))
+
+        if not phase_estimates:
+            raise ValueError("no complete modulation cycle is available")
+        return np.asarray(time_centers), np.unwrap(np.asarray(phase_estimates))

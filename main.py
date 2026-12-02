@@ -34,16 +34,16 @@ def parse_arguments():
     Returns:
         argparse.Namespace: 命令行参数
     """
-    parser = argparse.ArgumentParser(description='光纤陀螺（FOG）仿真系统')
-    parser.add_argument('--config', type=str, default=None, help='配置文件路径')
-    parser.add_argument('--duration', type=float, default=None, help='仿真时长（秒）')
-    parser.add_argument('--angular_velocity', type=float, default=None, help='角速度（rad/s）')
+    parser = argparse.ArgumentParser(description='Fiber Optic Gyroscope (FOG) Simulation')
+    parser.add_argument('--config', type=str, default=None, help='Path to configuration JSON')
+    parser.add_argument('--duration', type=float, default=None, help='Simulation duration in seconds')
+    parser.add_argument('--angular_velocity', type=float, default=None, help='Input angular velocity in rad/s')
     parser.add_argument('--angular_velocity_type', type=str, default='constant', choices=['constant', 'sine'], 
-                        help='角速度类型：constant（常值）或sine（正弦）')
-    parser.add_argument('--sine_frequency', type=float, default=10, help='正弦角速度的频率（Hz），仅当angular_velocity_type为sine时有效')
-    parser.add_argument('--output_dir', type=str, default='output', help='输出目录')
-    parser.add_argument('--visualize', action='store_true', help='可视化结果')
-    parser.add_argument('--save_data', action='store_true', help='保存仿真数据')
+                        help='Angular-rate profile: constant or sine')
+    parser.add_argument('--sine_frequency', type=float, default=10, help='Sine input frequency in Hz')
+    parser.add_argument('--output_dir', type=str, default='output', help='Directory for outputs')
+    parser.add_argument('--visualize', action='store_true', help='Generate plots')
+    parser.add_argument('--save_data', action='store_true', help='Save simulation data as JSON')
     
     return parser.parse_args()
 
@@ -145,51 +145,68 @@ def run_fog_simulation(config, args):
         # 3.2 应用相位调制
         modulated_phase = modulator.apply_modulation(phase_difference_array, time_array)
         
-        # 3.3 生成干涉信号
+        if np.max(np.abs(phase_difference_array)) >= np.pi:
+            raise ValueError("Sagnac phase exceeds the unambiguous (-pi, pi) range; reduce angular velocity")
+
+        # 3.3 生成含耦合器可见度与光纤损耗的干涉信号
+        coupling_ratio = float(config.interferometer_params["coupling_ratio"])
+        fringe_visibility = 2.0 * np.sqrt(coupling_ratio * (1.0 - coupling_ratio))
+        fiber_length_m = float(config.sagnac_params["fiber_length"])
+        fiber_loss_db = float(config.interferometer_params["loss"]) * fiber_length_m / 1000.0
+        detector_power_w = float(config.interferometer_params["input_power"]) * 10.0 ** (-fiber_loss_db / 10.0)
         _, interference_signal = interferometer.generate_interference_signal(
             modulated_phase,
             duration=duration,
-            sampling_rate=sampling_rate
+            sampling_rate=sampling_rate,
+            fiber_length_m=fiber_length_m,
         )
-        
-        # 3.4 信号处理
+
+        # 3.4 信号处理：滤波信号用于观察；同步解调使用未滤波探测信号
         noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
         filtered_signal = signal_processor.low_pass_filter(noisy_signal, 2000)
-        
-        # 3.5 解调信号
-        demodulated_phase = demodulator.demodulate(filtered_signal, time_array)
-        logger.info(f"解调相位差: {demodulated_phase} rad")
-        
-        # 4. 误差分析
-        logger.info("进行误差分析")
-        
-        # 生成多组解调结果用于误差分析
-        demodulated_phases = []
-        for _ in range(10):
-            noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
-            demodulated_phases.append(demodulator.demodulate(noisy_signal, time_array))
-        
-        # 计算零偏稳定性
-        bias = error_analyzer.calculate_bias(demodulated_phases)
-        bias_instability, tau = error_analyzer.calculate_bias_instability(demodulated_phases)
-        
-        # 计算Allan方差
-        allan_tau, allan_var = error_analyzer.calculate_allan_variance(demodulated_phases)
-        
-        # 计算角度随机游走
-        angular_random_walk = error_analyzer.calculate_angular_random_walk(demodulated_phases)
-        
-        # 计算误差统计
-        if angular_velocity_type == 'constant':
-            # 常值角速度，使用单个相位差作为参考
-            reference_phase = np.ones_like(demodulated_phases) * sagnac_phase
-        else:  # sine
-            # 正弦角速度，使用相位差数组的平均值作为参考
-            reference_phase = np.ones_like(demodulated_phases) * np.mean(phase_difference_array)
-        
-        error_stats = error_analyzer.calculate_error_statistics(demodulated_phases, reference_phase)
-        
-        logger.info(f"误差分析结果: 零偏={bias:.6f} rad, 零偏不稳定性={bias_instability:.6f} rad, 角度随机游走={angular_random_walk:.6f} rad/√h")
+
+        # 3.5 每个完整调制周期输出一个相位估计
+        demod_time, demodulated_phase_series = demodulator.demodulate_phase_series(
+            noisy_signal,
+            time_array,
+            input_power=detector_power_w,
+            modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+            modulation_type=str(config.modulator_params["modulation_type"]),
+            fringe_visibility=fringe_visibility,
+        )
+        demodulated_phase = float(np.mean(demodulated_phase_series))
+        logger.info("周期同步解调相位均值: %.6f rad", demodulated_phase)
+
+        # 4. 独立重复试验统计：每次记录的周期相位序列先求均值，
+        # 多次记录均值只用于重复性统计，不能当作连续角速度时间序列。
+        logger.info("进行独立重复试验统计")
+        demodulated_phases = [demodulated_phase]
+        for _ in range(9):
+            trial_noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
+            _, trial_phase_series = demodulator.demodulate_phase_series(
+                trial_noisy_signal,
+                time_array,
+                input_power=detector_power_w,
+                modulation_amplitude=float(config.modulator_params["modulation_amplitude"]),
+                modulation_type=str(config.modulator_params["modulation_type"]),
+                fringe_visibility=fringe_visibility,
+            )
+            demodulated_phases.append(float(np.mean(trial_phase_series)))
+
+        repeated_trial_mean_phase = float(np.mean(demodulated_phases))
+        repeated_trial_std_phase = float(np.std(demodulated_phases))
+        reference_phase = np.full(
+            len(demodulated_phases), float(np.mean(phase_difference_array))
+        )
+        error_stats = error_analyzer.calculate_error_statistics(
+            np.asarray(demodulated_phases), reference_phase
+        )
+
+        logger.info(
+            "重复试验统计: 平均解调相位=%.6f rad, 标准差=%.6f rad; "
+            "Allan/零偏稳定性/ARW 暂不可用，需在周期相位序列上进一步完成稳定性定义与验证",
+            repeated_trial_mean_phase, repeated_trial_std_phase
+        )
         
         # 5. 结果可视化
         if args.visualize:
@@ -233,13 +250,6 @@ def run_fog_simulation(config, args):
                 save_path=os.path.join(output_dir, 'filtered_signal.png')
             )
             
-            # 5.4 绘制Allan方差
-            plotter.plot_allan_variance(
-                allan_tau, allan_var, 
-                title='Allan方差图',
-                save_path=os.path.join(output_dir, 'allan_variance.png')
-            )
-            
             # 5.5 绘制误差统计
             plotter.plot_error_stats(
                 error_stats, 
@@ -256,20 +266,24 @@ def run_fog_simulation(config, args):
             simulation_result = {
                 'simulation_params': {
                     'duration': duration,
-                    'angular_velocity': angular_velocity,
+                    'angular_velocity': float(base_angular_velocity),
+                    'angular_velocity_type': angular_velocity_type,
+                    'sine_frequency': float(sine_frequency) if angular_velocity_type == 'sine' else None,
                     'sampling_rate': sampling_rate,
                     'noise_level': noise_level
                 },
                 'results': {
                     'sagnac_phase': float(sagnac_phase),
                     'demodulated_phase': float(demodulated_phase),
-                    'bias': float(bias),
-                    'bias_instability': float(bias_instability),
-                    'bias_instability_tau': float(tau),
-                    'angular_random_walk': float(angular_random_walk),
+                    'repeated_trial_mean_phase': repeated_trial_mean_phase,
+                    'repeated_trial_std_phase': repeated_trial_std_phase,
+                    'bias_instability': None,
+                    'bias_instability_tau': None,
+                    'angular_random_walk': None,
+                    'stability_metrics_status': 'unavailable_no_continuous_rate_series',
                     'error_stats': error_stats,
-                    'allan_tau': allan_tau.tolist(),
-                    'allan_var': allan_var.tolist()
+                    'allan_tau': [],
+                    'allan_var': []
                 },
                 'config': config.get_config_dict()
             }
@@ -290,9 +304,10 @@ def run_fog_simulation(config, args):
             'results': {
                 'sagnac_phase': sagnac_phase,
                 'demodulated_phase': demodulated_phase,
-                'bias': bias,
-                'bias_instability': bias_instability,
-                'angular_random_walk': angular_random_walk
+                'repeated_trial_mean_phase': repeated_trial_mean_phase,
+                'repeated_trial_std_phase': repeated_trial_std_phase,
+                'bias_instability': None,
+                'angular_random_walk': None
             }
         }
         
@@ -346,9 +361,9 @@ def main():
             logger.info(f"仿真时长: {result['duration']:.4f}秒")
             logger.info(f"Sagnac相位差: {result['results']['sagnac_phase']:.6f} rad")
             logger.info(f"解调相位差: {result['results']['demodulated_phase']:.6f} rad")
-            logger.info(f"零偏: {result['results']['bias']:.6f} rad")
-            logger.info(f"零偏不稳定性: {result['results']['bias_instability']:.6f} rad")
-            logger.info(f"角度随机游走: {result['results']['angular_random_walk']:.6f} rad/√h")
+            logger.info(f"重复试验平均解调相位: {result['results']['repeated_trial_mean_phase']:.6f} rad")
+            logger.info(f"重复试验相位标准差: {result['results']['repeated_trial_std_phase']:.6f} rad")
+            logger.info("Allan 方差、零偏不稳定性和角度随机游走：暂不可用，尚无连续角速度估计序列")
             return 0
         else:
             logger.error(f"仿真失败: {result['message']}")

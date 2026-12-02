@@ -37,7 +37,7 @@ class FOGConfig:
         # 相位调制器参数
         self.modulator_params = {
             'modulation_frequency': 1000,  # 调制频率 (Hz)
-            'modulation_amplitude': 1.5708,  # 调制幅度 (rad), π/2
+            'modulation_amplitude': 1.0,  # 调制幅度 (rad)，保留 DC/IQ 双通道可观测性
             'modulation_type': 'square'     # 调制类型
         }
         
@@ -50,7 +50,7 @@ class FOGConfig:
         # 仿真参数
         self.simulation_params = {
             'duration': 0.01,         # 仿真时长 (s)
-            'angular_velocity': 50.0,  # 角速度 (rad/s)
+            'angular_velocity': 0.1,  # 角速度 (rad/s)，位于当前干涉模型无歧义相位范围内
             'noise_level': 0.1       # 噪声水平
         }
     

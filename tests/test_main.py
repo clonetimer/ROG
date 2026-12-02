@@ -9,6 +9,7 @@ import shutil
 import tempfile
 import subprocess
 import sys
+import json
 from fog_simulation.config.config import FOGConfig
 
 class TestFOGMain:
@@ -56,7 +57,7 @@ class TestFOGMain:
         """
         # 创建测试配置文件
         config = FOGConfig()
-        config.update_simulation_params(duration=0.1, angular_velocity=2.0)
+        config.update_simulation_params(duration=0.1, angular_velocity=1.0)
         config_file = os.path.join(self.temp_dir, "test_config.json")
         config.save_to_file(config_file)
         
@@ -101,6 +102,11 @@ class TestFOGMain:
         # 验证结果文件生成
         result_file = os.path.join(self.temp_dir, "simulation_result.json")
         assert os.path.exists(result_file), f"结果文件未生成: {result_file}"
+
+        with open(result_file, "r", encoding="utf-8") as f:
+            saved = json.load(f)
+        assert saved["simulation_params"]["angular_velocity"] == 1.0
+        assert saved["simulation_params"]["angular_velocity_type"] == "constant"
     
     def test_main_with_all_options(self):
         """

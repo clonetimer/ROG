@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ROG · 光纤陀螺仿真工作台</title>
+<style>
+:root{font-family:Inter,"Microsoft YaHei",sans-serif;color:#172033;background:#f5f7fa;font-synthesis:none}
+*{box-sizing:border-box}body{margin:0}.shell{max-width:1180px;margin:auto;padding:28px 22px}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+h1{font-size:24px;margin:0 0 5px}.sub{color:#687386;font-size:13px}.status{font-size:12px;color:#18794e;background:#e7f5ed;padding:7px 11px;border-radius:20px}
+.layout{display:grid;grid-template-columns:340px 1fr;gap:18px}.panel{background:white;border:1px solid #e5e9f0;border-radius:12px;padding:19px}
+h2{font-size:16px;margin:0 0 16px}.field{margin:14px 0}.field label{display:block;font-size:12px;color:#536075;margin-bottom:6px}
+input,select{width:100%;padding:10px 11px;border:1px solid #d9dee8;border-radius:7px;background:white;font:inherit;color:#172033}
+small{display:block;color:#8a94a5;font-size:11px;margin-top:4px}
+button{border:0;border-radius:8px;padding:11px 16px;background:#2457d6;color:white;font-weight:600;cursor:pointer;width:100%;margin-top:12px}
+button:disabled{opacity:.55;cursor:wait}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.metric{background:#f7f9fc;border:1px solid #edf0f5;border-radius:9px;padding:13px}.metric span{font-size:11px;color:#778196}.metric strong{display:block;font-size:18px;margin-top:7px;overflow-wrap:anywhere}
+.chart{border:1px solid #edf0f5;border-radius:9px;padding:12px;margin:12px 0}.chart h3{font-size:13px;margin:0 0 8px}.chart canvas{width:100%;height:190px;display:block}
+.note{font-size:12px;line-height:1.6;color:#7b5b16;background:#fff8e7;padding:12px;border-radius:8px;margin-top:12px}
+#error{color:#b42318;font-size:13px;white-space:pre-wrap;margin-top:10px}
+@media(max-width:800px){.layout{grid-template-columns:1fr}.metrics{grid-template-columns:1fr 1fr}}
+
+.modebar{display:flex;align-items:center;justify-content:space-between;margin:0 0 16px;padding:12px 16px;background:#102637;border:1px solid #294655;border-radius:10px;color:#e7f2f8}.modebar strong{display:block;font-size:14px}.modebar span{display:block;color:#91adbd;font-size:12px;margin-top:4px}.mode-switch{display:flex;gap:6px}.mode-switch button{width:auto;margin:0;background:transparent;border:1px solid #426171;color:#c4d8e1;padding:8px 14px}.mode-switch button.active{background:#087b73;border-color:#28b9a9;color:white}
+.device-workbench{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(270px,.9fr);border:1px solid #294655;border-radius:11px;overflow:hidden;margin-bottom:16px;background:#102637;color:#e7f2f8}.device-stage{padding:14px 16px 10px;min-width:0}.device-stage-head,.device-stage-foot{display:flex;justify-content:space-between;align-items:center;gap:12px}.device-stage-head{margin-bottom:10px}.device-stage-head strong{display:block;font-size:15px}.device-stage-head span:not(.device-state){display:block;color:#8eacbc;font-size:11px;margin-top:3px}.device-stage svg{width:100%;height:auto;display:block;border-radius:9px;border:1px solid #274555}.device-stage-foot{font-size:12px;color:#a4bdca;padding-top:9px}.device-inventory{border-left:1px solid #294655;padding:18px 16px}.device-inventory h2{font-size:17px;margin:0 0 5px}.device-inventory>p{font-size:12px;color:#9bb4c2;margin:0 0 14px}.device-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}.device-card{display:flex;align-items:center;gap:9px;text-align:left;width:100%;min-height:65px;margin:0;padding:8px;background:#142e40;border:1px solid #345365;color:#e6f2f7;border-radius:7px}.device-card:hover,.device-card.selected{border-color:#5bc9bb;background:#183d4b}.device-card span:last-child{min-width:0}.device-card b{display:block;font-size:12px}.device-card small{font-size:10px;color:#9cb5c2;line-height:1.4}.device-icon{display:grid;place-items:center;flex:0 0 34px;height:34px;border-radius:7px;background:#24495b;color:#83d7cc;font-size:23px}.coil-icon{color:#f0c875}.device-description{margin-top:12px;padding:11px;background:#0c2130;border:1px solid #294655;border-radius:7px}.device-description b{font-size:13px}.device-description p{font-size:11px;line-height:1.6;color:#a7bfca;margin:5px 0 0}.device-part{transition:opacity .2s,filter .2s}.device-part.dimmed{opacity:.28}.device-part.highlight{filter:drop-shadow(0 0 7px #65d8c7)}.device-part.active-flow{filter:drop-shadow(0 0 11px #75ffe2);opacity:1}.device-state{font-size:11px;border-radius:20px;padding:5px 10px;background:#233e4c;color:#adc3ce;white-space:nowrap}.device-state.running{background:#075b50;color:#a4f2df}.device-state.paused{background:#654b1b;color:#ffe1a1}.device-state.complete{background:#1d563e;color:#a9efbf}.device-state.error{background:#642e34;color:#ffc0c4}.light-pulse{opacity:.25}.device-workbench[data-state="running"] .light-pulse{opacity:1}.device-workbench[data-state="running"] [data-part="source"],.device-workbench[data-state="running"] [data-part="modulator"],.device-workbench[data-state="running"] [data-part="detector"],.device-workbench[data-state="running"] [data-part="processor"]{filter:drop-shadow(0 0 7px #65d8c7)}.device-workbench[data-state="paused"] .light-pulse{opacity:.4}.realtime-panel{border:1px solid #294655;border-radius:10px;padding:16px;background:#102637;color:#e7f2f8;margin-bottom:16px}.realtime-head{display:flex;justify-content:space-between;align-items:center}.realtime-head h2{margin:0 0 4px;font-size:16px}.realtime-head p,.realtime-note{font-size:12px;color:#9bb4c2;margin:0}.realtime-controls{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:14px 0}.realtime-controls button{width:auto;margin:0;padding:9px 13px}.realtime-controls button:disabled{opacity:.4}.realtime-controls label{font-size:12px;color:#a9c1cc;display:flex;align-items:center;gap:6px}.realtime-controls select{width:auto;padding:8px;background:#18384a;color:#e7f2f8;border-color:#456476}.progress-wrap{flex:1;min-width:160px}.progress-wrap>div{display:flex;justify-content:space-between;font-size:11px;color:#a9c1cc}.progress-wrap progress{width:100%;height:7px;accent-color:#42c8b2}.realtime-values{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;margin:10px 0}.realtime-values>div{padding:10px;background:#0b2231;border:1px solid #294655;border-radius:7px}.realtime-values span{display:block;font-size:11px;color:#8faebb}.realtime-values b{display:block;font-size:15px;margin-top:5px;font-variant-numeric:tabular-nums}.realtime-note{line-height:1.6;padding-top:5px}
+@media(max-width:850px){.device-workbench{grid-template-columns:1fr}.device-inventory{border-left:0;border-top:1px solid #294655}.device-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:600px){.modebar{align-items:flex-start;flex-direction:column;gap:10px}.device-stage{padding:10px}.device-inventory{padding:12px}.realtime-values{grid-template-columns:repeat(2,1fr)}.realtime-controls{align-items:stretch}.progress-wrap{flex-basis:100%}.device-grid{grid-template-columns:1fr 1fr}}
+</style></head>
+<body><main class="shell">
+<header><div><h1>ROG · 光纤陀螺仿真工作台</h1><div class="sub">FOG Simulation Workbench · 光路结构 / 动态仿真 / 信号分析</div></div><div class="status" id="health">正在连接仿真内核</div></header>
+<div class="modebar"><div><strong>仿真模式</strong><span id="modeHint">离线计算完整记录，查看信号与解调结果</span></div><div class="mode-switch"><button id="batchModeBtn" class="active" type="button">批量仿真</button><button id="realtimeModeBtn" type="button">实时仿真</button></div></div>
+<section class="device-workbench">
+ <div class="device-stage">
+  <div class="device-stage-head"><div><strong>光纤陀螺设备结构</strong><span>结构示意 · 非比例工程装配图</span></div><span id="deviceState" class="device-state idle">待机</span></div>
+  <svg id="fogDeviceSvg" viewBox="0 0 820 430" role="img" aria-label="光纤陀螺设备结构示意，包含光源、耦合器、相位调制器、光纤敏感环、探测器和信号处理单元">
+   <defs>
+    <linearGradient id="stageBg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#142c40"/><stop offset="1" stop-color="#081927"/></linearGradient>
+    <linearGradient id="coilFill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9b86a"/><stop offset=".5" stop-color="#8d713c"/><stop offset="1" stop-color="#d8c17d"/></linearGradient>
+    <filter id="glow"><feGaussianBlur stdDeviation="4" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+   </defs>
+   <rect x="0" y="0" width="820" height="430" rx="10" fill="url(#stageBg)"/>
+   <g opacity=".18" stroke="#8fb5c8" stroke-width="1"><path d="M20 350H800M20 380H800M20 410H800M100 330V420M200 330V420M300 330V420M400 330V420M500 330V420M600 330V420M700 330V420"/></g>
+   <g class="device-part" data-part="source">
+    <rect x="42" y="65" width="145" height="76" rx="10" fill="#203e51" stroke="#5b8297" stroke-width="2"/>
+    <circle cx="73" cy="103" r="15" fill="#f2c66b" stroke="#ffe5a2" stroke-width="2"/><path d="M73 83V75M73 131V123M53 103H45M101 103H93" stroke="#f2c66b" stroke-width="2"/>
+    <text x="124" y="98" text-anchor="middle" fill="#e7f2f8" font-size="17">宽带光源</text><text x="124" y="121" text-anchor="middle" fill="#9db8c8" font-size="11">光功率输入</text>
+   </g>
+   <g class="device-part" data-part="coupler">
+    <rect x="260" y="74" width="120" height="70" rx="9" fill="#244b5d" stroke="#6c9eaa" stroke-width="2"/>
+    <path d="M281 95L300 109L281 123M300 109L322 90M300 109L322 128" fill="none" stroke="#8ed6d0" stroke-width="3"/>
+    <text x="347" y="103" text-anchor="middle" fill="#e7f2f8" font-size="15">耦合器</text><text x="347" y="123" text-anchor="middle" fill="#9db8c8" font-size="10">分光 / 合束</text>
+   </g>
+   <g class="device-part" data-part="modulator">
+    <rect x="260" y="292" width="135" height="72" rx="9" fill="#263c58" stroke="#819bb8" stroke-width="2"/>
+    <path d="M278 331H290L299 313L309 346L319 323L329 331H343" fill="none" stroke="#7fc5f2" stroke-width="2.5"/>
+    <text x="366" y="321" text-anchor="middle" fill="#e7f2f8" font-size="14">相位调制器</text><text x="366" y="342" text-anchor="middle" fill="#9db8c8" font-size="10">周期相位调制</text>
+   </g>
+   <g class="device-part" data-part="detector">
+    <rect x="628" y="74" width="145" height="70" rx="9" fill="#253f51" stroke="#7293a6" stroke-width="2"/>
+    <circle cx="655" cy="108" r="13" fill="#4a7182" stroke="#9bc6d2" stroke-width="2"/><path d="M655 89V127M636 108H674" stroke="#a7d9e4" stroke-width="1.5"/>
+    <text x="718" y="103" text-anchor="middle" fill="#e7f2f8" font-size="14">光电探测器</text><text x="718" y="123" text-anchor="middle" fill="#9db8c8" font-size="10">光强 → 电信号</text>
+   </g>
+   <g class="device-part" data-part="processor">
+    <rect x="628" y="292" width="145" height="72" rx="9" fill="#263c58" stroke="#819bb8" stroke-width="2"/>
+    <rect x="644" y="309" width="29" height="29" rx="4" fill="#42657a" stroke="#8fb6c6"/><path d="M650 324H667M658 316V332" stroke="#b8dce6" stroke-width="2"/>
+    <text x="723" y="320" text-anchor="middle" fill="#e7f2f8" font-size="13">解调处理</text><text x="723" y="341" text-anchor="middle" fill="#9db8c8" font-size="10">相位 / 角速度估计</text>
+   </g>
+   <g class="device-part" data-part="coil">
+    <ellipse cx="490" cy="220" rx="125" ry="112" fill="#102b3b" stroke="#607d88" stroke-width="3"/>
+    <ellipse cx="490" cy="220" rx="106" ry="94" fill="none" stroke="url(#coilFill)" stroke-width="19"/>
+    <ellipse cx="490" cy="220" rx="91" ry="80" fill="none" stroke="#f0d28a" stroke-width="2" opacity=".6"/>
+    <path d="M380 179C410 105 568 102 600 183" fill="none" stroke="#e9c878" stroke-width="5" opacity=".8"/>
+    <text x="490" y="215" text-anchor="middle" fill="#f5e6bd" font-size="18" font-weight="600">光纤敏感环</text>
+    <text x="490" y="240" text-anchor="middle" fill="#c6b98f" font-size="12">双向传播 · Sagnac 相位差</text>
+    <circle class="light-pulse pulse-cw" r="7" fill="#65f2d6" filter="url(#glow)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M490 108 A112 112 0 1 1 489.9 108"/></circle>
+    <circle class="light-pulse pulse-ccw" r="7" fill="#ffca72" filter="url(#glow)"><animateMotion dur="2.4s" repeatCount="indefinite" path="M490 332 A112 112 0 1 1 490.1 332"/></circle>
+   </g>
+   <g fill="none" stroke="#5b9bb0" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M187 103H260"/><path d="M380 108H430V108"/><path d="M380 108H390V151Q390 164 406 164H490"/>
+    <path d="M395 328H410V312H490V332"/><path d="M615 108H628"/><path d="M700 144V292"/>
+   </g>
+   <g fill="none" stroke="#6ddbc9" stroke-width="2" stroke-dasharray="7 8" opacity=".85"><path d="M188 103H260"/><path d="M380 108H410V150H490"/><path d="M615 108H628"/></g>
+   <g class="device-part" data-part="electronics">
+    <rect x="42" y="292" width="145" height="72" rx="9" fill="#203e51" stroke="#5b8297" stroke-width="2"/>
+    <path d="M61 314H82V342H61ZM91 314H112V342H91" fill="none" stroke="#8ed6d0" stroke-width="2"/>
+    <text x="147" y="320" text-anchor="middle" fill="#e7f2f8" font-size="13">驱动与采集</text><text x="147" y="341" text-anchor="middle" fill="#9db8c8" font-size="10">调制时钟 / ADC</text>
+   </g>
+   <path d="M187 328H260" stroke="#6c9eaa" stroke-width="2" stroke-dasharray="4 5"/>
+   <text x="30" y="400" fill="#8eafbf" font-size="12">光路：光源 → 耦合器 → 双向光纤环 → 耦合器 → 探测器 → 解调</text>
+  </svg>
+  <div class="device-stage-foot"><span id="simClock">仿真时间 0.000 s</span><span id="liveRate">估计角速度 — rad/s</span></div>
+ </div>
+ <aside class="device-inventory">
+  <h2>设备与功能单元</h2><p>选择设备查看其作用与当前运行状态</p>
+  <div class="device-grid">
+   <button type="button" class="device-card selected" data-device="coil"><span class="device-icon coil-icon">◎</span><span><b>光纤敏感环</b><small>感知旋转 / Sagnac 效应</small></span></button>
+   <button type="button" class="device-card" data-device="source"><span class="device-icon source-icon">✧</span><span><b>光源</b><small>提供入射光功率</small></span></button>
+   <button type="button" class="device-card" data-device="coupler"><span class="device-icon">◇</span><span><b>光纤耦合器</b><small>分光与反向合束</small></span></button>
+   <button type="button" class="device-card" data-device="modulator"><span class="device-icon">∿</span><span><b>相位调制器</b><small>产生周期调制</small></span></button>
+   <button type="button" class="device-card" data-device="detector"><span class="device-icon">◉</span><span><b>光电探测器</b><small>光强转换为电信号</small></span></button>
+   <button type="button" class="device-card" data-device="processor"><span class="device-icon">▦</span><span><b>解调处理单元</b><small>相位估计与角速度恢复</small></span></button>
+   <button type="button" class="device-card" data-device="electronics"><span class="device-icon">⌁</span><span><b>驱动与采集</b><small>时钟、驱动与采样</small></span></button>
+  </div>
+  <div id="deviceDescription" class="device-description"><b>光纤敏感环</b><p>两束光沿相反方向传播，旋转引起传播相位差，形成 Sagnac 相位信号。</p></div>
+ </aside>
+</section>
+<section id="realtimePanel" class="realtime-panel hidden">
+ <div class="realtime-head"><div><h2>实时仿真控制</h2><p>设备动画与本地 FOG 仿真数据流同步；软件仿真模式，不是硬件在环。</p></div><div id="realtimeStatus" class="device-state idle">未启动</div></div>
+ <div class="realtime-controls"><button id="realtimeStart" type="button">▶ 启动实时仿真</button><button id="realtimePause" type="button" disabled>Ⅱ 暂停</button><button id="realtimeResume" type="button" disabled>▶ 继续</button><button id="realtimeStop" type="button" disabled>■ 停止</button><label>播放速度<select id="playbackSpeed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="5">5×</option><option value="10">10×</option></select></label><div class="progress-wrap"><div><span>仿真进度</span><b id="realtimeProgressText">0%</b></div><progress id="realtimeProgress" value="0" max="1"></progress></div></div>
+ <div class="realtime-values"><div><span>仿真时间</span><b id="rtTime">0.000 s</b></div><div><span>输入角速度</span><b id="rtInput">— rad/s</b></div><div><span>解调角速度</span><b id="rtOutput">— rad/s</b></div><div><span>Sagnac 相位</span><b id="rtPhase">— rad</b></div><div><span>计算实时倍率 / 帧耗时</span><b id="rtCompute">— × / — ms</b></div><div><span>服务端发送 / 节奏偏差</span><b id="rtTransport">— ms / — ms</b></div><div><span>浏览器接收处理</span><b id="rtBrowser">— ms</b></div></div>
+ <div class="realtime-note" id="realtimeNote">启动后，光纤环中的顺/逆时针光脉冲开始运动，调制器、探测器和解调单元随仿真进程更新状态。</div>
+</section>
+<div class="layout">
+<section class="panel"><h2>仿真配置</h2>
+<div class="field"><label>输入角速度模式</label><select id="kind"><option value="constant">恒定角速度</option><option value="sine">正弦变化角速度</option></select></div>
+<div class="field"><label>角速度幅值（rad/s）</label><input id="omega" type="number" value="0.1" step="0.1"><small>正弦模式下表示峰值幅度</small></div>
+<div class="field"><label>正弦频率（Hz）</label><input id="freq" type="number" value="10" min="0.01" step="0.1"></div>
+<div class="field"><label>仿真时长（s）</label><input id="duration" type="number" value="0.01" min="0.002" max="60" step="0.01"></div>
+<div class="field"><label>噪声水平</label><input id="noise" type="number" value="0.1" min="0" max="10" step="0.01"><small>相对于原始信号标准差的比例</small></div>
+<div class="field"><label>低通滤波截止频率（Hz）</label><input id="cutoff" type="number" value="2000" min="1" step="100"></div>
+<div class="field"><label>随机种子（可选）</label><input id="seed" type="number" placeholder="留空则每次随机"></div>
+<details class="field"><summary>光纤与 Sagnac 参数</summary>
+<div class="field"><label>光波长（m）</label><input id="wavelength" type="number" value="0.00000155" step="0.00000001"></div>
+<div class="field"><label>光纤长度（m）</label><input id="fiber" type="number" value="1000" min="1"></div>
+<div class="field"><label>线圈面积（m²）</label><input id="area" type="number" value="0.1" min="0.000001" step="0.01"></div>
+<div class="field"><label>线圈匝数</label><input id="turns" type="number" value="1000" min="1" step="1"></div></details>
+<details class="field"><summary>干涉仪参数</summary>
+<div class="field"><label>输入光功率（W）</label><input id="power" type="number" value="0.001" min="0.000001" step="0.0001"></div>
+<div class="field"><label>耦合器分光比</label><input id="coupling" type="number" value="0.5" min="0.01" max="0.99" step="0.01"></div>
+<div class="field"><label>光纤损耗（dB/km）</label><input id="loss" type="number" value="0.2" min="0" step="0.01"></div></details>
+<details class="field"><summary>相位调制参数</summary>
+<div class="field"><label>调制频率（Hz）</label><input id="modfreq" type="number" value="1000" min="1"></div>
+<div class="field"><label>调制幅度（rad）</label><input id="modamp" type="number" value="1.0" min="0.001" max="6.2832" step="0.01"></div>
+<div class="field"><label>调制波形</label><select id="modtype"><option value="square">方波</option><option value="sine">正弦波</option></select></div></details>
+<details class="field"><summary>解调与采样参数</summary>
+<div class="field"><label>采样率（Hz）</label><input id="samplerate" type="number" value="10000" min="100"></div>
+</details>
+<button id="run">运行真实仿真</button><div id="error"></div></section>
+<section class="panel"><div style="display:flex;justify-content:space-between;align-items:center"><h2>仿真结果</h2><button id="historyBtn" type="button" style="width:auto;margin:0">历史记录</button></div><div id="historyStats" class="sub" style="margin:0 0 8px">历史存储状态读取中…</div><div id="historyList" class="sub" style="margin-bottom:12px"></div><div id="runComparePanel" style="margin:10px 0 14px;padding:10px;border:1px solid #e5e9f0;border-radius:8px"><strong>双工况对比</strong><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label class="sub">工况 A<select id="compareRunA"><option value="">选择历史记录</option></select></label><label class="sub">工况 B<select id="compareRunB"><option value="">选择历史记录</option></select></label></div><button id="compareRuns" type="button" style="margin-top:8px">对齐并比较</button><button id="compareExportCsv" type="button" style="margin:8px 0 0 6px" disabled>导出对比报告 CSV</button><div id="compareInfo" class="sub" style="margin:8px 0">按共同仿真时间区间对齐解调角速度</div><div class="chart-legend"><span><i class="legend-blue"></i>工况 A 解调角速度</span><span><i class="legend-orange"></i>工况 B 解调角速度</span></div><canvas id="compareCanvas" style="width:100%;height:190px;display:block"></canvas><div id="compareStats" class="chart-stat">等待选择两个工况</div></div><div id="historyWindowControls" style="display:none;padding:10px;background:#f7f9fc;border:1px solid #e5e9f0;border-radius:8px;margin-bottom:12px"><div class="sub" id="historyWindowInfo">局部历史波形</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px"><label class="sub">起始时间（秒）<input id="historyWindowStart" type="number" min="0" step="any" value="0"></label><label class="sub">结束时间（秒）<input id="historyWindowEnd" type="number" min="0.000001" step="any" value="1"></label></div><input id="historyWindowSeek" aria-label="历史时间窗口起点" type="range" min="0" max="1" step="0.001" value="0" style="width:100%;margin-top:10px"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px"><button id="historyWindow1s" type="button">1 秒</button><button id="historyWindow5s" type="button">5 秒</button><button id="historyWindowFit" type="button">最大可读窗口</button><button id="historyWindowLoad" type="button">加载当前窗口</button></div></div>
+<div class="metrics"><div class="metric"><span>Sagnac 相位差（首样本）</span><strong id="phase">—</strong></div><div class="metric"><span>解调相位估计（rad）</span><strong id="demod">—</strong></div><div class="metric"><span>采样点数</span><strong id="samples">—</strong></div></div>
+<div class="chart"><h3>输入角速度 <small>（rad/s）</small></h3><div class="axis-unit">纵轴：角速度（rad/s） · 横轴：仿真时间（s）</div><div class="axis-range" data-chart="c1"><label><input type="checkbox" id="c1AutoY" checked>自动量程</label><input id="c1YMin" type="number" step="any" placeholder="Y最小值" disabled><input id="c1YMax" type="number" step="any" placeholder="Y最大值" disabled><button type="button" id="c1ApplyY" disabled>应用</button></div><canvas id="c1"></canvas><div class="chart-stat" id="c1Stats" aria-live="polite">统计：等待数据</div></div>
+<div class="chart"><h3>解调角速度估计 <small>（rad/s；每个调制周期一个样本）</small></h3><div class="axis-unit">纵轴：角速度（rad/s） · 横轴：仿真时间（s）</div><div class="axis-range" data-chart="c3"><label><input type="checkbox" id="c3AutoY" checked>自动量程</label><input id="c3YMin" type="number" step="any" placeholder="Y最小值" disabled><input id="c3YMax" type="number" step="any" placeholder="Y最大值" disabled><button type="button" id="c3ApplyY" disabled>应用</button></div><canvas id="c3"></canvas><div class="chart-stat" id="c3Stats" aria-live="polite">统计：等待数据</div></div>
+<div class="chart"><h3>干涉光功率信号 <small>（W）</small></h3><div class="axis-unit">纵轴：光功率（W） · 横轴：仿真时间（s）</div><div class="axis-range" data-chart="c2"><label><input type="checkbox" id="c2AutoY" checked>自动量程</label><input id="c2YMin" type="number" step="any" placeholder="Y最小值" disabled><input id="c2YMax" type="number" step="any" placeholder="Y最大值" disabled><button type="button" id="c2ApplyY" disabled>应用</button></div><div class="chart-legend"><label><input type="checkbox" id="showOptical" checked><i class="legend-blue"></i>干涉光功率</label><label><input type="checkbox" id="showNoisy" checked><i class="legend-orange"></i>含噪光功率</label><label><input type="checkbox" id="showFiltered" checked><i class="legend-green"></i>滤波光功率</label></div><canvas id="c2"></canvas><div class="chart-stat" id="c2Stats" aria-live="polite">统计：等待数据</div></div>
+<div class="note" id="metric-note">性能稳定性指标将在具备经过验证的连续角速度解调序列后开放；当前不会将单次解调结果误报为 Allan 指标。</div>
+<div class="sub" id="runinfo"></div><div style="display:flex;gap:8px;margin-top:12px"><button id="jsonExport" type="button" disabled>导出 JSON</button><button id="csvExport" type="button" disabled>导出原始信号 CSV</button><button id="demodCsvExport" type="button" disabled>导出解调序列 CSV</button><button id="statsCsvExport" type="button" disabled>导出当前窗口统计 CSV</button></div></section></div></main>
+<script>
+const $=id=>document.getElementById(id);let lastResult=null;let realtimeSocket=null;let realtimePaused=false;let realtimeProgress=0;let realtimeFinal=null;let liveSeries={time:[],demodTime:[],input:[],optical:[],noisy:[],filtered:[],estimated:[]};
+const deviceDescriptions={coil:["光纤敏感环","两束光沿相反方向传播，旋转引起传播相位差，形成 Sagnac 相位信号。"],source:["宽带光源","为干涉光路提供入射光功率。当前模型以输入光功率作为探测光强的基准。"],coupler:["光纤耦合器","将入射光分成两路，并将反向传播的光重新合束；分光比决定干涉可见度。"],modulator:["相位调制器","按设定频率与波形施加周期相位调制，为同步解调提供参考。"],detector:["光电探测器","将干涉光强转换为电信号；当前仿真以光功率序列作为探测输出。"],processor:["解调处理单元","按调制周期同步估计相位，再通过 Sagnac 标度因数恢复角速度。"],electronics:["驱动与采集","提供调制参考时钟和采样时间基准，连接调制、探测与数字解调。"]};
+function setDeviceState(state){if(state==='idle'||state==='stopped'||state==='complete'||state==='error')document.querySelectorAll('.device-part').forEach(part=>part.classList.remove('active-flow'));const box=document.querySelector('.device-workbench');box.dataset.state=state;const labels={idle:'待机',running:'运行中',paused:'已暂停',complete:'已完成',error:'异常',stopped:'已停止'};const el=$('deviceState');el.textContent=labels[state]||state;el.className='device-state '+state;$('realtimeStatus').textContent=labels[state]||state;$('realtimeStatus').className='device-state '+state;const svg=$('fogDeviceSvg');if(state==='paused')svg.pauseAnimations?.();else if(state==='running')svg.unpauseAnimations?.();if(state==='idle'||state==='stopped'||state==='complete'||state==='error')svg.pauseAnimations?.()}
+function selectDevice(key){document.querySelectorAll('.device-card').forEach(b=>b.classList.toggle('selected',b.dataset.device===key));document.querySelectorAll('.device-part').forEach(g=>{g.classList.toggle('highlight',g.dataset.part===key);g.classList.toggle('dimmed',g.dataset.part!==key)});const [name,desc]=deviceDescriptions[key];$('deviceDescription').innerHTML='<b>'+name+'</b><p>'+desc+'</p>'}
+document.querySelectorAll('.device-card').forEach(b=>b.onclick=()=>selectDevice(b.dataset.device));selectDevice('coil');
+function setMode(mode){const realtime=mode==='realtime';$('batchModeBtn').classList.toggle('active',!realtime);$('realtimeModeBtn').classList.toggle('active',realtime);$('modeHint').textContent=realtime?'按仿真时间流式推送信号，驱动设备动画和实时遥测':'离线计算完整记录，查看信号与解调结果';$('realtimePanel').classList.toggle('hidden',!realtime);$('run').textContent='运行批量仿真';$('run').style.display=realtime?'none':''}
+$('batchModeBtn').onclick=()=>setMode('batch');$('realtimeModeBtn').onclick=()=>setMode('realtime');
+function buildPayload(){const seed=$('seed').value,mf=Number($('modfreq').value);return {duration_s:Number($('duration').value),angular_velocity_rad_s:Number($('omega').value),angular_velocity_type:$('kind').value,sine_frequency_hz:Number($('freq').value),noise_level:Number($('noise').value),low_pass_cutoff_hz:Number($('cutoff').value),random_seed:seed===''?null:Number(seed),sagnac_params:{wavelength:Number($('wavelength').value),fiber_length:Number($('fiber').value),coil_area:Number($('area').value),num_turns:Number($('turns').value)},interferometer_params:{input_power:Number($('power').value),coupling_ratio:Number($('coupling').value),loss:Number($('loss').value)},modulator_params:{modulation_frequency:mf,modulation_amplitude:Number($('modamp').value),modulation_type:$('modtype').value},demodulator_params:{modulation_frequency:mf,sampling_rate:Number($('samplerate').value)}}}
+function updateRealtimeFrame(frame){realtimeProgress=frame.progress;$('realtimeProgress').value=frame.progress;$('realtimeProgressText').textContent=(frame.progress*100).toFixed(1)+'%';$('rtTime').textContent=Number(frame.sim_time_s).toFixed(3)+' s';const last=frame.angular_velocity_rad_s.at(-1);$('rtInput').textContent=Number(last).toFixed(6)+' rad/s';const demod=frame.estimated_angular_velocity_rad_s;const out=demod.length?demod[demod.length-1]:NaN;$('rtOutput').textContent=Number.isFinite(out)?out.toFixed(6)+' rad/s':'解调中';$('rtPhase').textContent=Number(frame.sagnac_phase_rad.at(-1)).toFixed(5)+' rad';$('rtCompute').textContent=Number(frame.compute_realtime_factor||0).toFixed(2)+' × / '+Number(frame.compute_time_ms||0).toFixed(2)+' ms';$('simClock').textContent='仿真时间 '+Number(frame.sim_time_s).toFixed(3)+' s';$('liveRate').textContent=Number.isFinite(out)?'估计角速度 '+out.toFixed(5)+' rad/s':'估计角速度 解调中';const flow=['source','coupler','modulator','coil','detector','processor'];const active=flow[Math.min(flow.length-1,Math.floor(frame.progress*flow.length))];document.querySelectorAll('.device-part').forEach(part=>part.classList.toggle('active-flow',part.dataset.part===active));liveSeries.time.push(...frame.time_s);liveSeries.demodTime.push(...(frame.demodulation_time_s||[]));liveSeries.input.push(...frame.angular_velocity_rad_s);liveSeries.optical.push(...frame.interference_power_w);liveSeries.noisy.push(...frame.noisy_power_w);liveSeries.filtered.push(...frame.filtered_power_w);liveSeries.estimated.push(...demod);for(const key of Object.keys(liveSeries)){if(liveSeries[key].length>5000)liveSeries[key].splice(0,liveSeries[key].length-5000)}$('c1').dataset.sampleCount=String(liveSeries.input.length);draw($('c1'),[{data:liveSeries.input}],liveSeries.time.length?[liveSeries.time[0],liveSeries.time[liveSeries.time.length-1]]:null,getYConfig('c1'));draw($('c2'),[{data:liveSeries.optical,visible:$('showOptical').checked},{data:liveSeries.noisy,visible:$('showNoisy').checked},{data:liveSeries.filtered,visible:$('showFiltered').checked}],liveSeries.time.length?[liveSeries.time[0],liveSeries.time[liveSeries.time.length-1]]:null,getYConfig('c2'));draw($('c3'),[{data:liveSeries.estimated}],liveSeries.demodTime.length?[liveSeries.demodTime[0],liveSeries.demodTime[liveSeries.demodTime.length-1]]:null,getYConfig('c3'));updateChartStats({signals:{angular_velocity_rad_s:liveSeries.input,estimated_angular_velocity_rad_s:liveSeries.estimated,interference_power_w:liveSeries.optical,noisy_power_w:liveSeries.noisy,filtered_power_w:liveSeries.filtered}})}
+function setRealtimeButtons(state){$('realtimeStart').disabled=state==='running'||state==='paused';$('realtimePause').disabled=state!=='running';$('realtimeResume').disabled=state!=='paused';$('realtimeStop').disabled=!['running','paused'].includes(state)}
+async function startRealtime(){if(realtimeSocket&&realtimeSocket.readyState===WebSocket.OPEN)return;liveSeries={time:[],demodTime:[],input:[],optical:[],noisy:[],filtered:[],estimated:[]};draw($('c1'),[{data:[]}]);draw($('c2'),[{data:[]}]);draw($('c3'),[{data:[]}]);const proto=location.protocol==='https:'?'wss':'ws';realtimeSocket=new WebSocket(proto+'://'+location.host+'/ws/realtime');setRealtimeButtons('running');setDeviceState('running');$('realtimeProgress').value=0;$('realtimeProgressText').textContent='0%';$('realtimeNote').textContent='正在连接仿真内核…';realtimeSocket.onopen=()=>realtimeSocket.send(JSON.stringify({simulation:buildPayload(),playback_speed:Number($('playbackSpeed').value)}));realtimeSocket.onmessage=event=>{const msg=JSON.parse(event.data);if(msg.type==='preparing'){$('realtimeNote').textContent=msg.note}else if(msg.type==='started'){$('realtimeNote').textContent=msg.note;lastRealtimeRunId=msg.run_id}else if(msg.type==='frame'){const browserFrameStart=performance.now();updateRealtimeFrame(msg);const browserRenderMs=performance.now()-browserFrameStart;$('rtBrowser').textContent=browserRenderMs.toFixed(2)+' ms';const sendMs=Number(msg.server_previous_send_ms||0);const lag=msg.server_pacing_lag_ms;$('rtTransport').textContent=sendMs.toFixed(2)+' ms / '+(lag===null?'—':Number(lag).toFixed(2))+' ms'}else if(msg.type==='state'){realtimePaused=msg.device_state==='paused';setDeviceState(msg.device_state);setRealtimeButtons(msg.device_state);$('realtimeNote').textContent=msg.device_state==='paused'?'仿真时钟已暂停。':'仿真已继续运行。'}else if(msg.type==='stopped'){setDeviceState('stopped');setRealtimeButtons('stopped');$('realtimeNote').textContent='实时仿真已停止，未完成任务不会写入历史。'}else if(msg.type==='completed'){realtimeFinal=msg;setDeviceState('complete');setRealtimeButtons('complete');$('realtimeNote').textContent='仿真完成 · 运行编号 '+msg.run_id;refreshHistory()}else if(msg.type==='error'){$('realtimeNote').textContent=msg.detail;setDeviceState('error');setRealtimeButtons('error')}};realtimeSocket.onerror=()=>{$('realtimeNote').textContent='实时连接失败，请检查本地仿真服务';setDeviceState('error');setRealtimeButtons('error')};realtimeSocket.onclose=()=>{const state=document.querySelector('.device-workbench').dataset.state;realtimeSocket=null;if(['running','paused'].includes(state)){setDeviceState('stopped');setRealtimeButtons('stopped')}}}
+let lastRealtimeRunId=null;
+$('realtimeStart').onclick=startRealtime;
+$('realtimePause').onclick=()=>{realtimeSocket?.send(JSON.stringify({action:'pause'}));$('realtimeNote').textContent='正在暂停仿真时钟，等待当前计算帧结束…'};
+$('realtimeResume').onclick=()=>{realtimeSocket?.send(JSON.stringify({action:'resume'}));$('realtimeNote').textContent='正在恢复仿真时钟…'};
+$('realtimeStop').onclick=()=>{realtimeSocket?.send(JSON.stringify({action:'stop'}));$('realtimeNote').textContent='正在停止仿真…';$('realtimeStop').disabled=true};
+
+function download(name,content,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
+const statsStyle=document.createElement('style');statsStyle.textContent='.chart-stat{font-size:11px;color:#526174;line-height:1.7;margin-top:5px;padding:6px 8px;background:#f7f9fc;border-radius:6px;display:flex;gap:12px;flex-wrap:wrap}.chart-stat strong{color:#25364a;font-weight:600}';document.head.appendChild(statsStyle);
+const rangeStyle=document.createElement('style');rangeStyle.textContent='.axis-range{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:4px 0 6px;font-size:11px;color:#64748b}.axis-range input[type=number]{width:92px;padding:4px;border:1px solid #d8dee8;border-radius:5px}.axis-range button{padding:4px 8px;font-size:11px}';document.head.appendChild(rangeStyle);
+const axisStyle=document.createElement('style');axisStyle.textContent='.axis-unit{font-size:11px;color:#64748b;margin:-4px 0 4px}.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:11px;color:#475569;margin:4px 0 2px}.chart-legend span{display:inline-flex;align-items:center;gap:5px}.chart-legend i{display:inline-block;width:15px;height:3px;border-radius:2px}.legend-blue{background:#2457d6}.legend-orange{background:#d97706}.legend-green{background:#16835d}.chart h3 small{font-size:11px;color:#64748b;font-weight:400}';document.head.appendChild(axisStyle);
+function draw(canvas,series,timeRange=null,yConfig=null){canvas.dataset.timeStart=timeRange?String(timeRange[0]):'';canvas.dataset.timeEnd=timeRange?String(timeRange[1]):'';const ctx=canvas.getContext('2d'),w=canvas.clientWidth,h=190,dpr=window.devicePixelRatio||1;canvas.width=w*dpr;canvas.height=h*dpr;ctx.scale(dpr,dpr);ctx.clearRect(0,0,w,h);
+const maxPoints=Math.max(300,Math.floor(w*2)),sampled=series.filter(s=>s.visible!==false).map(s=>({data:downsampleMinMax(s.data,maxPoints)}));let lo=Infinity,hi=-Infinity;for(const s of sampled){for(const v of s.data){if(Number.isFinite(v)){if(v<lo)lo=v;if(v>hi)hi=v}}}if(!Number.isFinite(lo)||!Number.isFinite(hi))return;if(yConfig&&!yConfig.auto){lo=yConfig.min;hi=yConfig.max}if(!Number.isFinite(lo)||!Number.isFinite(hi)||hi<=lo)return;canvas.dataset.yMin=String(lo);canvas.dataset.yMax=String(hi);if(lo===hi){lo-=1;hi+=1}const left=42,right=12,top=12,bottom=28,plotH=h-top-bottom,plotW=w-left-right;
+ctx.font='10px sans-serif';ctx.fillStyle='#64748b';ctx.textAlign='right';ctx.textBaseline='middle';
+ctx.strokeStyle='#e8ecf2';ctx.lineWidth=1;for(let i=0;i<5;i++){const fraction=i/4,y=top+plotH*fraction,value=hi-(hi-lo)*fraction;ctx.beginPath();ctx.moveTo(left,y);ctx.lineTo(w-right,y);ctx.stroke();ctx.fillText(formatAxisValue(value),left-6,y)}
+ctx.textAlign='center';ctx.textBaseline='top';for(let i=0;i<5;i++){const x=left+plotW*i/4;ctx.strokeStyle='#eef1f5';ctx.beginPath();ctx.moveTo(x,top);ctx.lineTo(x,top+plotH);ctx.stroke();const label=timeRange?((timeRange[0]+(timeRange[1]-timeRange[0])*i/4).toFixed(3)+' s'):(i/4).toFixed(2);ctx.fillText(label,x,top+plotH+6)}
+const colors=['#2457d6','#d97706','#16835d'];sampled.forEach((s,j)=>{ctx.strokeStyle=colors[j];ctx.lineWidth=1.6;ctx.beginPath();s.data.forEach((v,i)=>{const x=left+plotW*i/(s.data.length-1||1),y=top+plotH-(v-lo)/((hi-lo)||1)*plotH;if(i===0)ctx.moveTo(x,y);else ctx.lineTo(x,y)});ctx.stroke()})}
+function getYConfig(id){const auto=$(`${id}AutoY`).checked,min=Number($(`${id}YMin`).value),max=Number($(`${id}YMax`).value),valid=Number.isFinite(min)&&Number.isFinite(max)&&max>min;return {auto:auto||!valid,min,max}}
+function bindYRange(id){const auto=$(`${id}AutoY`),min=$(`${id}YMin`),max=$(`${id}YMax`),apply=$(`${id}ApplyY`);const update=()=>{min.disabled=max.disabled=apply.disabled=auto.checked};auto.onchange=()=>{update();if(lastResult)renderResult(lastResult)};apply.onclick=()=>{const a=Number(min.value),b=Number(max.value);if(!Number.isFinite(a)||!Number.isFinite(b)||b<=a){$('error').textContent='Y 轴范围无效：最大值必须大于最小值。';return}$('error').textContent='';if(lastResult)renderResult(lastResult)};update()}
+function formatAxisValue(value){const a=Math.abs(value);if(a!==0&&(a<0.001||a>=10000))return value.toExponential(2);return Number(value.toPrecision(4)).toString()}
+function downsampleMinMax(values,maxPoints){if(values.length<=maxPoints)return values;const bucketSize=Math.ceil(values.length/Math.max(1,Math.floor(maxPoints/2))),out=[];for(let start=0;start<values.length;start+=bucketSize){let min=Infinity,max=-Infinity,minIndex=-1,maxIndex=-1;const end=Math.min(values.length,start+bucketSize);for(let i=start;i<end;i++){const v=values[i];if(!Number.isFinite(v))continue;if(v<min){min=v;minIndex=i}if(v>max){max=v;maxIndex=i}}if(minIndex<0)continue;if(minIndex<maxIndex){out.push(values[minIndex],values[maxIndex])}else if(maxIndex<minIndex){out.push(values[maxIndex],values[minIndex])}else out.push(values[minIndex])}return out}
+let selectedHistoryRun=null;
+async function loadHistoryWindow(){
+ if(!selectedHistoryRun)return;
+ const fs=Number(selectedHistoryRun.input?.sampling_rate_hz||0),totalSamples=Number(selectedHistoryRun.input?.sample_count||0);
+ const startSeconds=Number($('historyWindowStart').value),endSeconds=Number($('historyWindowEnd').value);
+ const start=Math.floor(startSeconds*fs),end=Math.min(totalSamples,Math.ceil(endSeconds*fs));
+ if(!Number.isFinite(fs)||fs<=0||!Number.isFinite(startSeconds)||!Number.isFinite(endSeconds)||startSeconds<0||endSeconds<=startSeconds||end<=start||end-start>2000000){$('error').textContent='时间窗口无效：结束时间必须大于起始时间，且最多读取 2,000,000 个采样点。';return}
+ const button=$('historyWindowLoad');button.disabled=true;button.textContent='窗口读取中…';$('error').textContent='';
+ try{
+  const response=await fetch('/api/simulations/'+encodeURIComponent(selectedHistoryRun.run_id)+'/window?start_sample='+start+'&end_sample='+end);
+  const payload=await response.json();if(!response.ok)throw Error(payload.detail||'窗口读取失败');
+  const signals={time_s:[],angular_velocity_rad_s:[],sagnac_phase_rad:[],modulated_phase_rad:[],interference_power_w:[],noisy_power_w:[],filtered_power_w:[],demodulation_time_s:[],demodulated_phase_rad:[],estimated_angular_velocity_rad_s:[]};
+  for(const item of payload.items){for(const key of Object.keys(signals)){signals[key].push(...(item.signals[key]||[]))}}
+  const phase=signals.demodulated_phase_rad;
+  const result={...selectedHistoryRun,signals,input:{...selectedHistoryRun.input,sample_count:signals.time_s.length},output:{...selectedHistoryRun.output,demodulated_phase_rad:phase.length?phase.reduce((a,b)=>a+b,0)/phase.length:0}};
+  renderResult(result);
+  $('historyWindowInfo').textContent='时间窗口 '+startSeconds.toFixed(3)+'–'+(end/fs).toFixed(3)+' s · '+signals.time_s.length.toLocaleString()+' 个原始采样点';
+ }catch(error){$('error').textContent=error.message}
+ finally{button.disabled=false;button.textContent='加载当前窗口'}
+}
+function interpolateAt(times,values,t){
+ if(!times?.length||!values?.length||t<times[0]||t>times[times.length-1])return NaN;
+ let lo=0,hi=Math.min(times.length,values.length)-1;
+ while(lo<hi){const mid=(lo+hi)>>1;if(times[mid]<t)lo=mid+1;else hi=mid}
+ if(times[lo]===t||lo===0)return Number(values[lo]);
+ const left=lo-1,dt=times[lo]-times[left];if(!(dt>0))return Number(values[lo]);
+ const ratio=(t-times[left])/dt;return Number(values[left])+(Number(values[lo])-Number(values[left]))*ratio;
+}
+async function loadComparisonRun(runId){
+ const response=await fetch('/api/simulations/'+encodeURIComponent(runId)+'/summary');if(!response.ok)throw Error('无法读取对比工况摘要');
+ const summary=await response.json(),fs=Number(summary.input.sampling_rate_hz),n=Number(summary.input.sample_count),duration=n/fs;
+ const end=Math.min(n,Math.floor(Math.min(duration,2000000/fs)*fs));
+ const windowResponse=await fetch('/api/simulations/'+encodeURIComponent(runId)+'/window?start_sample=0&end_sample='+end);
+ const payload=await windowResponse.json();if(!windowResponse.ok)throw Error(payload.detail||'无法读取对比工况信号');
+ const signals={time_s:[],angular_velocity_rad_s:[],interference_power_w:[],noisy_power_w:[],filtered_power_w:[],demodulation_time_s:[],estimated_angular_velocity_rad_s:[]};
+ for(const chunk of payload.items)for(const key of Object.keys(signals))signals[key].push(...(chunk.signals[key]||[]));
+ return {summary,signals,fs,duration};
+}
+let lastComparisonReport=null;
+async function compareRuns(){
+ const aId=$('compareRunA').value,bId=$('compareRunB').value;
+ if(!aId||!bId||aId===bId){$('compareInfo').textContent='请选择两个不同的历史工况';return}
+ const button=$('compareRuns');button.disabled=true;button.textContent='对齐计算中…';
+ try{
+  const [a,b]=await Promise.all([loadComparisonRun(aId),loadComparisonRun(bId)]);
+  const start=Math.max(a.signals.time_s[0]??0,b.signals.time_s[0]??0,a.signals.demodulation_time_s[0]??0,b.signals.demodulation_time_s[0]??0);
+  const end=Math.min(a.signals.time_s.at(-1)??0,b.signals.time_s.at(-1)??0,a.signals.demodulation_time_s.at(-1)??0,b.signals.demodulation_time_s.at(-1)??0);
+  if(!(end>start))throw Error('两个工况没有重叠的有效仿真时间');
+  const step=Math.max(1/a.fs,1/b.fs),count=Math.min(5000,Math.floor((end-start)/step)+1);
+  const times=Array.from({length:count},(_,i)=>start+i*(end-start)/Math.max(1,count-1));
+  const estA=times.map(t=>interpolateAt(a.signals.demodulation_time_s,a.signals.estimated_angular_velocity_rad_s,t));
+  const estB=times.map(t=>interpolateAt(b.signals.demodulation_time_s,b.signals.estimated_angular_velocity_rad_s,t));
+  const truthA=times.map(t=>interpolateAt(a.signals.time_s,a.signals.angular_velocity_rad_s,t));
+  const truthB=times.map(t=>interpolateAt(b.signals.time_s,b.signals.angular_velocity_rad_s,t));
+  const rms=values=>{const valid=values.filter(Number.isFinite);return valid.length?Math.sqrt(valid.reduce((sum,v)=>sum+v*v,0)/valid.length):NaN};
+  const errA=estA.map((v,i)=>v-truthA[i]),errB=estB.map((v,i)=>v-truthB[i]);
+  const filterQuality=run=>{const clean=times.map(t=>interpolateAt(run.signals.time_s,run.signals.interference_power_w,t)),noisy=times.map(t=>interpolateAt(run.signals.time_s,run.signals.noisy_power_w,t)),filtered=times.map(t=>interpolateAt(run.signals.time_s,run.signals.filtered_power_w,t));const residual=values=>values.map((v,i)=>v-clean[i]);const noiseRms=rms(residual(noisy)),filteredRms=rms(residual(filtered)),signalRms=rms(clean),snr=error=>20*Math.log10(signalRms/error);return {noiseRms,filteredRms,snrBefore:snr(noiseRms),snrAfter:snr(filteredRms),improvement:snr(filteredRms)-snr(noiseRms)}};
+  const filterA=filterQuality(a),filterB=filterQuality(b);lastComparisonReport={time_start_s:start,time_end_s:end,comparison_points:count,alignment:'timestamp_linear_interpolation',runs:[{run_id:aId,input_angular_velocity_rad_s:a.summary.input.angular_velocity_rad_s,noise_level:a.summary.input.noise_level,random_seed:a.summary.input.random_seed,sampling_rate_hz:a.fs,estimated_angular_velocity_rms_rad_s:rms(estA),angular_velocity_error_rms_rad_s:rms(errA),optical_noise_residual_rms_before_w:filterA.noiseRms,optical_noise_residual_rms_after_w:filterA.filteredRms,snr_before_db:filterA.snrBefore,snr_after_db:filterA.snrAfter,snr_improvement_db:filterA.improvement},{run_id:bId,input_angular_velocity_rad_s:b.summary.input.angular_velocity_rad_s,noise_level:b.summary.input.noise_level,random_seed:b.summary.input.random_seed,sampling_rate_hz:b.fs,estimated_angular_velocity_rms_rad_s:rms(estB),angular_velocity_error_rms_rad_s:rms(errB),optical_noise_residual_rms_before_w:filterB.noiseRms,optical_noise_residual_rms_after_w:filterB.filteredRms,snr_before_db:filterB.snrBefore,snr_after_db:filterB.snrAfter,snr_improvement_db:filterB.improvement}]};$('compareExportCsv').disabled=false;
+  draw($('compareCanvas'),[{data:estA},{data:estB}], [start,end]);
+  $('compareInfo').textContent='共同时间区间 '+start.toFixed(4)+'–'+end.toFixed(4)+' s · 时间戳线性插值对齐 · '+count+' 个比较点 · A噪声 '+a.summary.input.noise_level+' / seed '+a.summary.input.random_seed+' · B噪声 '+b.summary.input.noise_level+' / seed '+b.summary.input.random_seed;
+  $('compareStats').textContent='A：估计 RMS '+rms(estA).toExponential(4)+' rad/s · 角速度误差 RMS '+rms(errA).toExponential(4)+' rad/s · 光功率残差 RMS（滤波前/后）'+filterA.noiseRms.toExponential(3)+' / '+filterA.filteredRms.toExponential(3)+' W · SNR 改善 '+filterA.improvement.toFixed(2)+' dB ｜ B：估计 RMS '+rms(estB).toExponential(4)+' rad/s · 角速度误差 RMS '+rms(errB).toExponential(4)+' rad/s · 光功率残差 RMS（滤波前/后）'+filterB.noiseRms.toExponential(3)+' / '+filterB.filteredRms.toExponential(3)+' W · SNR 改善 '+filterB.improvement.toFixed(2)+' dB';
+ }catch(error){$('compareInfo').textContent=error.message}
+ finally{button.disabled=false;button.textContent='对齐并比较'}
+}
+function exportComparisonCsv(){
+ if(!lastComparisonReport)return;
+ const report=lastComparisonReport,rows=[['run_id','input_angular_velocity_rad_s','noise_level','random_seed','sampling_rate_hz','time_start_s','time_end_s','comparison_points','alignment','estimated_angular_velocity_rms_rad_s','angular_velocity_error_rms_rad_s','optical_noise_residual_rms_before_w','optical_noise_residual_rms_after_w','snr_before_db','snr_after_db','snr_improvement_db']];
+ for(const run of report.runs)rows.push([run.run_id,run.input_angular_velocity_rad_s,run.noise_level,run.random_seed,run.sampling_rate_hz,report.time_start_s,report.time_end_s,report.comparison_points,report.alignment,run.estimated_angular_velocity_rms_rad_s,run.angular_velocity_error_rms_rad_s,run.optical_noise_residual_rms_before_w,run.optical_noise_residual_rms_after_w,run.snr_before_db,run.snr_after_db,run.snr_improvement_db]);
+ const escape=value=>{const text=String(value??'');return /[",\r\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text};
+ const csv='\uFEFF'+rows.map(row=>row.map(escape).join(',')).join('\r\n'),url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
+ link.href=url;link.download='rog-two-run-comparison.csv';link.click();URL.revokeObjectURL(url);
+}
+function exportCurrentStatsCsv(){
+ if(!lastResult)return;
+ const signals=lastResult.signals,rows=[['signal','unit','sample_count','min','max','mean','rms']];
+ const add=(name,key,unit)=>{const stats=summarizeSignal(signals[key]);if(stats)rows.push([name,unit,stats.count,stats.min,stats.max,stats.mean,stats.rms])};
+ add('input_angular_velocity','angular_velocity_rad_s','rad/s');
+ add('demodulated_angular_velocity','estimated_angular_velocity_rad_s','rad/s');
+ if($('showOptical').checked)add('interference_optical_power','interference_power_w','W');
+ if($('showNoisy').checked)add('noisy_optical_power','noisy_power_w','W');
+ if($('showFiltered').checked)add('filtered_optical_power','filtered_power_w','W');
+ const escape=value=>{const text=String(value??'');return /[",\r\n]/.test(text)?'"'+text.replace(/"/g,'""')+'"':text};
+ const csv='\uFEFF'+rows.map(row=>row.map(escape).join(',')).join('\r\n');
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a');
+ link.href=url;link.download='rog-window-statistics-'+lastResult.run_id+'.csv';link.click();URL.revokeObjectURL(url);
+}
+function summarizeSignal(values){
+ let count=0,min=Infinity,max=-Infinity,sum=0,sumSquares=0;
+ for(const raw of values||[]){const value=Number(raw);if(!Number.isFinite(value))continue;count++;if(value<min)min=value;if(value>max)max=value;sum+=value;sumSquares+=value*value}
+ if(!count)return null;
+ return {count,min,max,mean:sum/count,rms:Math.sqrt(sumSquares/count)};
+}
+function formatSignalStats(label,values,unit){
+ const s=summarizeSignal(values);if(!s)return label+'：无有效数据';
+ const f=value=>Number(value).toExponential(4);
+ return label+' · n='+s.count.toLocaleString()+' · min='+f(s.min)+' '+unit+' · max='+f(s.max)+' '+unit+' · mean='+f(s.mean)+' '+unit+' · RMS='+f(s.rms)+' '+unit;
+}
+function updateChartStats(data){
+ $('c1Stats').textContent=formatSignalStats('输入角速度',data.signals.angular_velocity_rad_s,'rad/s');
+ $('c3Stats').textContent=formatSignalStats('解调角速度',data.signals.estimated_angular_velocity_rad_s,'rad/s');
+ const rows=[];
+ if($('showOptical').checked)rows.push(formatSignalStats('干涉光功率',data.signals.interference_power_w,'W'));
+ if($('showNoisy').checked)rows.push(formatSignalStats('含噪光功率',data.signals.noisy_power_w,'W'));
+ if($('showFiltered').checked)rows.push(formatSignalStats('滤波光功率',data.signals.filtered_power_w,'W'));
+ $('c2Stats').textContent=rows.length?rows.join(' ｜ '):'光功率曲线均已隐藏';
+}
+function renderResult(data){lastResult=data;$('jsonExport').disabled=false;$('csvExport').disabled=false;$('demodCsvExport').disabled=false;$('statsCsvExport').disabled=false;$('phase').textContent=Number(data.signals.sagnac_phase_rad[0]).toExponential(4);$('demod').textContent=Number(data.output.demodulated_phase_rad).toFixed(6);$('samples').textContent=data.input.sample_count.toLocaleString();const inputTimes=data.signals.time_s||[],demodTimes=data.signals.demodulation_time_s||[];const inputRange=inputTimes.length?[inputTimes[0],inputTimes[inputTimes.length-1]]:null;const demodRange=demodTimes.length?[demodTimes[0],demodTimes[demodTimes.length-1]]:inputRange;draw($('c1'),[{data:data.signals.angular_velocity_rad_s}],inputRange,getYConfig('c1'));draw($('c3'),[{data:data.signals.estimated_angular_velocity_rad_s}],demodRange,getYConfig('c3'));draw($('c2'),[{data:data.signals.interference_power_w,visible:$('showOptical').checked},{data:data.signals.noisy_power_w,visible:$('showNoisy').checked},{data:data.signals.filtered_power_w,visible:$('showFiltered').checked}],inputRange,getYConfig('c2'));updateChartStats(data);$('runinfo').textContent='运行编号：'+data.run_id+' · '+data.created_at+' · 采样率 '+data.input.sampling_rate_hz+' Hz'}
+async function refreshHistory(){try{const [r,statsResponse,integrityResponse]=await Promise.all([fetch('/api/simulations?limit=20'),fetch('/api/history/stats'),fetch('/api/history/integrity')]);const data=await r.json();const stats=await statsResponse.json();const integrity=await integrityResponse.json();$('historyStats').textContent='历史 '+stats.run_count+'/'+stats.max_history_runs+' 次 · '+(stats.database_size_bytes/1048576).toFixed(2)+' MB · WAL '+(stats.wal_size_bytes/1048576).toFixed(2)+' MB · DB '+(integrity.ok?'完整':'需检查');const host=$('historyList');host.innerHTML='';for(const selectId of ['compareRunA','compareRunB'])$(selectId).innerHTML='<option value="">选择历史记录</option>';if(!data.items.length){host.textContent='暂无历史仿真';return}data.items.forEach(item=>{for(const selectId of ['compareRunA','compareRunB']){const option=document.createElement('option');option.value=item.run_id;option.textContent=item.created_at+' · '+item.angular_velocity_type+' · '+item.sample_count+' 点';$(selectId).appendChild(option)}const b=document.createElement('button');b.type='button';b.style.cssText='width:auto;margin:4px 6px 4px 0;background:#eef2fa;color:#2457d6;font-size:11px;padding:7px 9px';b.textContent=item.created_at+' · '+item.angular_velocity_type+' · '+item.sample_count+' 点';b.dataset.runId=item.run_id;b.onclick=async()=>{b.disabled=true;const original=b.textContent;b.textContent='摘要读取中…';try{const summaryResponse=await fetch('/api/simulations/'+encodeURIComponent(item.run_id)+'/summary');if(!summaryResponse.ok)throw Error('历史摘要读取失败');const result=await summaryResponse.json();selectedHistoryRun=result;const sampleCount=Number(result.input?.sample_count||item.sample_count||0),sampleRate=Number(result.input?.sampling_rate_hz||1),duration=sampleCount/sampleRate,initialEnd=Math.min(duration,10000/sampleRate);$('historyWindowStart').value='0';$('historyWindowEnd').value=initialEnd.toFixed(3);$('historyWindowSeek').max=String(Math.max(0,duration-initialEnd));$('historyWindowSeek').value='0';const chunked=result.diagnostics?.storage_mode==='chunked_sqlite';$('historyWindowControls').style.display=chunked?'block':'none';if(chunked){await loadHistoryWindow();b.dataset.replayLoaded='true'}else{const detail=await fetch('/api/simulations/'+encodeURIComponent(item.run_id));if(!detail.ok)throw Error('历史结果读取失败');renderResult(await detail.json());b.dataset.replayLoaded='true'}}catch(error){$('error').textContent=error.message}finally{b.disabled=false;b.textContent=original}};host.appendChild(b);const exportLink=document.createElement('a');exportLink.href='/api/simulations/'+encodeURIComponent(item.run_id)+'/export.csv';exportLink.textContent='CSV导出';exportLink.style.cssText='display:inline-block;margin:4px 6px 4px 0;font-size:11px;color:#16835d';host.appendChild(exportLink)})}catch(e){$('historyList').textContent='历史记录读取失败：'+e.message}}
+['c1','c2','c3'].forEach(bindYRange);
+$('showOptical').onchange=()=>{if(lastResult)renderResult(lastResult)};$('showNoisy').onchange=()=>{if(lastResult)renderResult(lastResult)};$('showFiltered').onchange=()=>{if(lastResult)renderResult(lastResult)};
+$('statsCsvExport').onclick=exportCurrentStatsCsv;$('compareRuns').onclick=compareRuns;$('compareExportCsv').onclick=exportComparisonCsv;
+$('historyWindowLoad').onclick=loadHistoryWindow;
+let historyDragStart=null;
+const historyCanvas=$('c1');
+historyCanvas.style.cursor='crosshair';
+historyCanvas.title='在输入角速度曲线上拖动，选择局部历史时间范围';
+historyCanvas.addEventListener('pointerdown',event=>{historyCanvas.dataset.lastDrag='pointerdown';if(!selectedHistoryRun||!lastResult?.signals?.time_s?.length){historyCanvas.dataset.lastDrag='no-history';return}const rect=historyCanvas.getBoundingClientRect();historyDragStart={x:Math.max(12,Math.min(rect.width-12,event.clientX-rect.left)),rect,runId:selectedHistoryRun.run_id,range:[lastResult.signals.time_s[0],lastResult.signals.time_s[lastResult.signals.time_s.length-1]]};historyCanvas.dataset.lastDrag='started';if(event.isTrusted&&historyCanvas.setPointerCapture)historyCanvas.setPointerCapture(event.pointerId)});
+historyCanvas.addEventListener('pointerup',event=>{if(!historyDragStart)return;const drag=historyDragStart;historyDragStart=null;historyCanvas.dataset.lastDrag='received';if(drag.runId!==selectedHistoryRun?.run_id)return;const x=Math.max(12,Math.min(drag.rect.width-12,event.clientX-drag.rect.left));const left=Math.min(x,drag.x),right=Math.max(x,drag.x);if(right-left<8){historyCanvas.dataset.lastDrag='too-short';return}const span=drag.range[1]-drag.range[0],width=Math.max(1,drag.rect.width-24);const start=drag.range[0]+(left-12)/width*span,end=drag.range[0]+(right-12)/width*span;if(end<=start){historyCanvas.dataset.lastDrag='invalid-range';return}historyCanvas.dataset.lastDrag='loading';$('historyWindowStart').value=start.toFixed(6);$('historyWindowEnd').value=end.toFixed(6);$('historyWindowSeek').max=String(Math.max(0,Number(selectedHistoryRun.input.sample_count)/Number(selectedHistoryRun.input.sampling_rate_hz)-(end-start)));$('historyWindowSeek').value=String(start);loadHistoryWindow()});
+historyCanvas.addEventListener('pointercancel',()=>{historyDragStart=null});
+historyCanvas.addEventListener('wheel',event=>{
+ if(!selectedHistoryRun||!lastResult?.signals?.time_s?.length)return;
+ event.preventDefault();
+ const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs;
+ const oldStart=Number($('historyWindowStart').value),oldEnd=Number($('historyWindowEnd').value),oldSpan=oldEnd-oldStart;
+ const factor=event.deltaY<0?0.8:1.25,maxSpan=Math.min(duration,2000000/fs),newSpan=Math.max(Math.min(100/fs,maxSpan),Math.min(maxSpan,oldSpan*factor));historyCanvas.dataset.lastWheel=event.deltaY<0?'zoom-in':'zoom-out';historyCanvas.dataset.lastWheelSpan=String(newSpan);
+ const rect=historyCanvas.getBoundingClientRect(),fraction=Math.max(0,Math.min(1,(event.clientX-rect.left-12)/Math.max(1,rect.width-24)));
+ const anchorTime=oldStart+fraction*oldSpan;
+ const start=Math.max(0,Math.min(duration-newSpan,anchorTime-fraction*newSpan)),end=start+newSpan;
+ $('historyWindowStart').value=start.toFixed(6);$('historyWindowEnd').value=end.toFixed(6);
+ $('historyWindowSeek').max=String(Math.max(0,duration-newSpan));$('historyWindowSeek').value=String(start);
+ loadHistoryWindow();
+},{passive:false});
+historyCanvas.addEventListener('dblclick',()=>{
+ if(!selectedHistoryRun)return;
+ const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs,span=Math.min(duration,2000000/fs);
+ $('historyWindowStart').value='0';$('historyWindowEnd').value=span.toFixed(6);
+ $('historyWindowSeek').max=String(Math.max(0,duration-span));$('historyWindowSeek').value='0';
+ loadHistoryWindow();
+});
+$('historyWindowSeek').oninput=()=>{const span=Math.max(0,Number($('historyWindowEnd').value)-Number($('historyWindowStart').value));$('historyWindowStart').value=Number($('historyWindowSeek').value).toFixed(6);$('historyWindowEnd').value=(Number($('historyWindowSeek').value)+span).toFixed(6)};
+$('historyWindow1s').onclick=()=>setHistoryWindowSpan(1);
+$('historyWindow5s').onclick=()=>setHistoryWindowSpan(5);
+$('historyWindowFit').onclick=()=>{if(!selectedHistoryRun)return;const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs;const maxSpan=Math.min(duration,2000000/fs);$('historyWindowStart').value='0';$('historyWindowEnd').value=maxSpan.toFixed(3);$('historyWindowSeek').value='0';loadHistoryWindow()};
+function setHistoryWindowSpan(seconds){if(!selectedHistoryRun)return;const fs=Number(selectedHistoryRun.input.sampling_rate_hz),duration=Number(selectedHistoryRun.input.sample_count)/fs,span=Math.min(seconds,duration,2000000/fs),start=Math.min(Number($('historyWindowStart').value),Math.max(0,duration-span));$('historyWindowStart').value=start.toFixed(6);$('historyWindowEnd').value=(start+span).toFixed(6);$('historyWindowSeek').max=String(Math.max(0,duration-span));$('historyWindowSeek').value=String(start);loadHistoryWindow()}
+async function init(){try{const r=await fetch('/api/health');if(!r.ok)throw Error();$('health').textContent='仿真内核已连接'}catch{$('health').textContent='服务未连接'}}
+$('run').onclick=async()=>{const btn=$('run');btn.disabled=true;btn.textContent='仿真运行中…';$('error').textContent='';
+try{const r=await fetch('/api/simulations',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(buildPayload())});const data=await r.json();if(!r.ok)throw Error(data.detail||'仿真失败');renderResult(data);refreshHistory();}
+catch(e){$('error').textContent=e.message}finally{btn.disabled=false;btn.textContent='运行真实仿真'}};
+$('jsonExport').onclick=()=>{if(lastResult)download('rog-'+lastResult.run_id+'.json',JSON.stringify(lastResult,null,2),'application/json')};
+$('csvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,keys=['time_s','angular_velocity_rad_s','sagnac_phase_rad','modulated_phase_rad','interference_power_w','noisy_power_w','filtered_power_w'];const rows=[keys.join(',')];for(let i=0;i<s.time_s.length;i++)rows.push(keys.map(k=>s[k][i]).join(','));download('rog-'+lastResult.run_id+'.csv',rows.join(String.fromCharCode(10)),'text/csv;charset=utf-8')};
+$('demodCsvExport').onclick=()=>{if(!lastResult)return;const s=lastResult.signals,rows=['time_s,phase_rad,estimated_angular_velocity_rad_s'];for(let i=0;i<s.demodulation_time_s.length;i++)rows.push([s.demodulation_time_s[i],s.demodulated_phase_rad[i],s.estimated_angular_velocity_rad_s[i]].join(','));download('rog-'+lastResult.run_id+'-demodulation.csv',rows.join(String.fromCharCode(10)),'text/csv;charset=utf-8')};
+$('historyBtn').onclick=refreshHistory;refreshHistory();setDeviceState('idle');setRealtimeButtons('idle');init();
+</script></body></html>
