@@ -121,3 +121,27 @@ jobs:
           name: rog-workbench-browser-acceptance
           path: artifacts/rog-workbench-browser.png
           if-no-files-found: warn
+
+  source-package:
+    if: github.event_name == 'pull_request'
+    needs: [test, browser-smoke, storage-stress]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+      - name: Create source delivery archive
+        run: |
+          mkdir -p artifacts
+          git archive --format=zip --prefix=ROG-workbench-R1/ HEAD -o artifacts/ROG-workbench-R1-source.zip
+          cd artifacts
+          sha256sum ROG-workbench-R1-source.zip > ROG-workbench-R1-source.zip.sha256
+          cat ROG-workbench-R1-source.zip.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rog-workbench-r1-source-package
+          path: |
+            artifacts/ROG-workbench-R1-source.zip
+            artifacts/ROG-workbench-R1-source.zip.sha256
+          if-no-files-found: error
+          retention-days: 90
