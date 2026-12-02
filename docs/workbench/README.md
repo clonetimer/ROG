@@ -317,3 +317,27 @@ python scripts/stress_workbench_realtime.py --minutes 10
 - 对比 CSV 增加输入角速度、noise_level、random_seed 和 sampling_rate_hz，使结果可以追溯到对应实验条件。
 - 浏览器测试将第二组工况设为 noise_level=0.25、random_seed=20261202，并检查界面与导出文件均保留这些条件。
 - 这只是两组工况的直接比较入口；完整噪声水平扫描（多级 noise_level 批量执行、重复随机种子统计、均值/置信区间）尚未实现，不将双工况比较等同于噪声敏感性完整实验。
+
+
+## 多噪声水平批量敏感性实验
+
+新增 `scripts/noise_sweep_workbench.py`，使用批量仿真服务执行可复现的噪声水平扫描。默认噪声水平为 `0,0.1,0.25,0.5,1.0`，每个水平使用 5 个固定随机种子 `11,23,37,51,79`；输入角速度、时长、截止频率和 FOGConfig 在同一批次中保持不变。
+
+运行示例：
+
+```powershell
+python scripts/noise_sweep_workbench.py --duration 0.1 --omega 0.05
+```
+
+可调整扫描条件：
+
+```powershell
+python scripts/noise_sweep_workbench.py --noise-levels 0,0.05,0.1,0.2,0.4 --seeds 11,23,37,51,79 --duration 0.1 --omega 0.05 --output artifacts/rog-noise-sweep
+```
+
+输出：
+- `noise-sweep-replicates.csv`：每次重复的噪声水平、随机种子、输入条件、角速度误差 RMS、滤波前后光功率残差 RMS、SNR 改善量。
+- `noise-sweep-summary.csv`：按噪声水平汇总的均值和标准差。
+- `noise-sweep-report.json`：完整实验条件、逐次结果和汇总结果。
+
+该扫描调用批量仿真服务，使用零相位滤波；实时流使用因果 SOS 滤波且噪声按帧生成。因此批量扫描用于噪声敏感性分析，不应直接宣称与实时模式数值等价。当前脚本为离线实验工具，不自动创建工作台历史记录。
