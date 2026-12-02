@@ -295,3 +295,16 @@ CI run `46890482711` 在隔离的 Ubuntu runner 工作目录完成 1/5/10 分钟
 边界：上述测试是增量计算+SQLite 写入，不是节奏播放的 WebSocket/浏览器端到端压力测试；RSS 仅为运行前后快照，不是期间峰值。10 分钟任务耗时约 486 秒，平均处理吞吐约 12.3k samples/s，适用于离线仿真/加速计算评估，不构成 10 kHz 墙钟实时保证。
 
 同一 CI run 中 Linux/Windows 均 91 项测试通过，Chromium 浏览器 smoke 通过。SQLite 写入失败、并发历史保留与实时异常清理测试包含在测试套件内。真实磁盘耗尽、断电/进程强杀和用户 Windows 桌面真人验收仍需单独执行。
+
+
+## 最新异常恢复 CI 与十分钟复测（2026-12-02）
+
+提交 `123ed5c3` 修正异常恢复测试的会话生命周期：SQLite 触发器在第二帧写入时执行 ABORT，测试验证 WebSocket 返回错误、未完成 chunk/session 被清理；解除触发器后通过 `append_run_chunk` + `save_run` 完成一条正式历史记录，再执行数据库完整性检查。测试不降低 orphan chunk 检查标准。
+
+CI run `46900481847`：Ubuntu 92 passed、Windows 92 passed、Chromium browser-smoke success；5 分钟与 10 分钟压力任务均成功。最新 10 分钟实测：6,000,000 samples、30,000 chunks、604.17 s 计算+SQLite、9,931 samples/s、tracemalloc peak 1.269 MiB、RSS 140.52→144.78 MiB、SQLite 157,028,352 bytes（约 149.73 MiB）、结束 WAL 0 B。报告检查确认 expected/actual/stored sample count 一致、progress=1.0、history run_count=1。
+
+重要解释：本轮 10 分钟仿真处理耗时略高于 600 s 请求时长，故吞吐率略低于 10 kHz。该压力脚本验证数据生成与 SQLite 存储完整性，不验证 WebSocket 节奏播放能在墙钟 600 s 内完成；不能宣称 10 kHz 实时性能。5 分钟复测为 3,000,000 samples、15,000 chunks、289.23 s、10,372 samples/s、RSS 140.52→144.88 MiB、DB 79,130,624 bytes、WAL 0 B。
+
+制品：5 分钟 `15615608627`，10 分钟 `15617060257`，浏览器截图 `15615249629`。当前 10 分钟结果比前次 run（486.07 s）慢，说明 CI runner/系统负载存在波动；应保留重复测量，不据单次差异推断代码性能退化。
+
+剩余边界：真实磁盘耗尽、断电/进程强杀恢复和 Windows 桌面真人验收仍未完成。
