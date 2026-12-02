@@ -106,7 +106,7 @@ def main() -> None:
             page.locator("#historyWindowStart").fill(str(200 / sample_rate))
             page.locator("#historyWindowEnd").fill(str(800 / sample_rate))
             page.locator("#historyWindowLoad").click()
-            page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('已加载 600 个原始采样点')")
+            page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('600 个原始采样点')")
             assert page.locator("#samples").inner_text() == "600"
             downsample_check = page.evaluate("""() => {
                 const source = Array.from({length: 100000}, (_, i) => Math.sin(i / 31));
