@@ -108,6 +108,15 @@ def main() -> None:
             page.locator("#historyWindowLoad").click()
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('600 个原始采样点')")
             assert page.locator("#samples").inner_text() == "600"
+            assert all(token in page.locator("#c1Stats").inner_text() for token in ["min=", "max=", "mean=", "RMS="])
+            assert all(token in page.locator("#c3Stats").inner_text() for token in ["min=", "max=", "mean=", "RMS="])
+            assert "干涉光功率" in page.locator("#c2Stats").inner_text()
+            assert "RMS=" in page.locator("#c2Stats").inner_text()
+            stats_math = page.evaluate("summarizeSignal([3, 4])")
+            assert stats_math["count"] == 2
+            assert stats_math["min"] == 3 and stats_math["max"] == 4
+            assert stats_math["mean"] == 3.5
+            assert abs(stats_math["rms"] - (12.5 ** 0.5)) < 1e-12
             c1_range = page.locator("#c1").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             c2_range = page.locator("#c2").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             assert c1_range == c2_range
