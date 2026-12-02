@@ -293,3 +293,10 @@ python scripts/stress_workbench_realtime.py --minutes 10
 - 对比图显示 A/B 两组解调角速度；统计区分别报告估计角速度 RMS 与相对各自输入真值的误差 RMS（rad/s）。
 - 本对比适用于相同物理定义、单位和模型配置的工况；不同设备参数或调制/采样配置差异应在报告中注明，当前工具不自动做跨模型校准。
 - Playwright 使用两次不同输入角速度的实时仿真，验证历史选项、共同时间对齐和误差 RMS 输出。
+
+
+## CSV 转义规则修复
+
+- 统计 CSV 字段仅在包含逗号、双引号或 CR/LF 换行符时加引号；普通字母（包括 n）不触发转义。
+- 双引号按 CSV 规范重复转义；文件仍使用 UTF-8 BOM 和 CRLF 行结束符。
+- 浏览器验收逐列解析并核对 `signal, unit, sample_count, min, max, mean, rms` 表头，避免依赖格式化子串。
