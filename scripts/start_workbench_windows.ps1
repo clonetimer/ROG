@@ -17,14 +17,18 @@ New-Item -ItemType Directory -Force -Path $DataRoot | Out-Null
 if (-not (Test-Path $VenvPython)) {
     $PythonCommand = Get-Command py -ErrorAction SilentlyContinue
     if ($PythonCommand) {
-        & py -3.13 --version
-        if ($LASTEXITCODE -ne 0) { throw "Python 3.13 is required. Install Python 3.13 and retry." }
-        & py -3.13 -m venv (Join-Path $RepoRoot ".venv")
+        $Version = & py -3 -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
+        if ($LASTEXITCODE -ne 0 -or [version]$Version -lt [version]"3.13") {
+            throw "Python 3.13+ is required. Install a supported Python version and retry."
+        }
+        & py -3 -m venv (Join-Path $RepoRoot ".venv")
     } else {
         $PythonCommand = Get-Command python -ErrorAction SilentlyContinue
-        if (-not $PythonCommand) { throw "Python 3.13 is required. Install Python 3.13 and retry." }
+        if (-not $PythonCommand) { throw "Python 3.13+ is required. Install Python and retry." }
         $Version = & python -c "import sys; print(f'{sys.version_info.major}.{sys.version_info.minor}')"
-        if ($Version -ne "3.13") { throw "Python 3.13 is required; found $Version." }
+        if ($LASTEXITCODE -ne 0 -or [version]$Version -lt [version]"3.13") {
+            throw "Python 3.13+ is required; found $Version."
+        }
         & python -m venv (Join-Path $RepoRoot ".venv")
     }
     if ($LASTEXITCODE -ne 0) { throw "Failed to create the project virtual environment." }
