@@ -117,6 +117,13 @@ def main() -> None:
             power_chart = page.locator(".chart").nth(2).inner_text()
             assert "光功率（W）" in power_chart
             assert "干涉光功率" in power_chart and "含噪光功率" in power_chart and "滤波光功率" in power_chart
+            assert page.locator("#showOptical").is_checked()
+            assert page.locator("#showNoisy").is_checked()
+            assert page.locator("#showFiltered").is_checked()
+            page.locator("#showNoisy").uncheck()
+            page.locator("#showFiltered").uncheck()
+            page.locator("#showNoisy").check()
+            page.locator("#showFiltered").check()
             canvas_box = page.locator("#c1").bounding_box()
             assert canvas_box is not None
             page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.25, canvas_box["y"] + canvas_box["height"] * 0.5)
