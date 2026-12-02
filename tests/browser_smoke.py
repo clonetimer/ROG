@@ -104,8 +104,11 @@ def main() -> None:
             assert second_run
             page.evaluate("refreshHistory()")
             page.wait_for_function("document.querySelectorAll('#compareRunA option').length >= 3")
-            page.locator("#compareRunA").select_option(index=1)
-            page.locator("#compareRunB").select_option(index=2)
+            page.locator("#compareRunB").select_option(value=second_run)
+            first_run = page.locator("#compareRunA option").nth(1).get_attribute("value")
+            if first_run == second_run:
+                first_run = page.locator("#compareRunA option").nth(2).get_attribute("value")
+            page.locator("#compareRunA").select_option(value=first_run)
             page.locator("#compareRuns").click()
             page.wait_for_function("() => document.querySelector('#compareInfo').textContent.includes('时间戳线性插值对齐')")
             compare_stats = page.locator("#compareStats").inner_text()
