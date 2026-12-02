@@ -94,12 +94,13 @@ def main() -> None:
             assert csv_download.suggested_filename.endswith(".csv")
             history_button.click()
             page.wait_for_function("() => document.querySelector('#historyList button')?.dataset.replayLoaded === 'true'")
-            assert page.locator("#error").inner_text() == ""            assert page.locator("#historyWindowControls").is_visible()
-            page.locator("#historyWindowStart").fill("500")
-            page.locator("#historyWindowEnd").fill("1500")
+            assert page.locator("#error").inner_text() == ""
+            assert page.locator("#historyWindowControls").is_visible()
+            page.locator("#historyWindowStart").fill("200")
+            page.locator("#historyWindowEnd").fill("800")
             page.locator("#historyWindowLoad").click()
-            page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('已加载 1000 个原始采样点')")
-            assert page.locator("#samples").inner_text() == "1,000"
+            page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('已加载 600 个原始采样点')")
+            assert page.locator("#samples").inner_text() == "600"
             downsample_check = page.evaluate("""() => {
                 const source = Array.from({length: 100000}, (_, i) => Math.sin(i / 31));
                 source[54321] = 9;
