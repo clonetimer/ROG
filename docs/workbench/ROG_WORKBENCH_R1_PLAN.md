@@ -308,3 +308,12 @@ CI run `46900481847`：Ubuntu 92 passed、Windows 92 passed、Chromium browser-s
 制品：5 分钟 `15615608627`，10 分钟 `15617060257`，浏览器截图 `15615249629`。当前 10 分钟结果比前次 run（486.07 s）慢，说明 CI runner/系统负载存在波动；应保留重复测量，不据单次差异推断代码性能退化。
 
 剩余边界：真实磁盘耗尽、断电/进程强杀恢复和 Windows 桌面真人验收仍未完成。
+
+## Windows 首次启动与真实 CLI 冒烟验收增量（2026-12-02）
+
+- CLI 新增 `ROG_WORKBENCH_PORT` 配置，默认 8000；无论端口如何配置，仍固定绑定 `127.0.0.1`，不开放任意网络接口。
+- 新增 `scripts/smoke_workbench_startup.py`：通过当前 Python 解释器启动真实 CLI 子进程，使用隔离临时历史目录与动态空闲端口，检查 `/api/health` 和首页 HTML，并确保测试结束关闭子进程。
+- Ubuntu/Windows 测试矩阵在 pytest 后增加 CLI 启动 smoke，验证打包安装后的命令入口不只是 TestClient 内部调用可用。
+- 新增 Windows PowerShell 一键启动与停止脚本：检查 Python 3.13+、创建 `.venv`、安装项目、以隐藏进程启动服务、健康检查后打开浏览器；停止脚本校验 PID 对应的命令行，避免误杀无关进程。数据与日志默认放在 `%LOCALAPPDATA%\\ROG\\workbench`。
+- 新增 CLI 单元测试覆盖默认端口、可配置端口及非法端口。
+- Windows 桌面真人验收仍未由 CI 代替；PowerShell 脚本需在实际 Windows 桌面环境执行确认。
