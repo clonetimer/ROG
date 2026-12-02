@@ -151,7 +151,8 @@ def main() -> None:
             assert "input_angular_velocity" in stats_csv
             assert "demodulated_angular_velocity" in stats_csv
             assert "interference_optical_power" in stats_csv
-            assert "signal,unit,sample_count,min,max,mean,rms" in stats_csv
+            stats_header = stats_csv.lstrip("\ufeff").splitlines()[0].split(",")[:7]
+            assert stats_header == ["signal", "unit", "sample_count", "min", "max", "mean", "rms"], repr(stats_csv[:240])
             c1_range = page.locator("#c1").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             c2_range = page.locator("#c2").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             assert c1_range == c2_range
