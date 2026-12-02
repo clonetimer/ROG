@@ -138,6 +138,7 @@ def main() -> None:
             page.mouse.down()
             page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.75, canvas_box["y"] + canvas_box["height"] * 0.5, steps=5)
             page.mouse.up()
+            page.wait_for_function("() => document.querySelector('#c1').dataset.lastDrag === 'loading'")
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('个原始采样点') && document.querySelector('#samples').textContent !== '600'")
             dragged_samples = int(page.locator("#samples").inner_text().replace(",", ""))
             assert 0 < dragged_samples < 600
