@@ -454,3 +454,44 @@ def test_window_endpoint_enforces_two_million_sample_limit():
     })
     response = client.get("/api/simulations/window-limit-run/window?start_sample=0&end_sample=2000001")
     assert response.status_code == 422
+
+
+def test_retention_preserves_active_realtime_chunks(monkeypatch):
+    monkeypatch.setattr(history, "MAX_HISTORY_RUNS", 1)
+    history.append_run_chunk("active", 0, {"start_sample": 0, "time_s": [0.0]})
+    for index in range(2):
+        history.save_run({
+            "run_id": f"completed-{index}",
+            "created_at": f"2026-12-02T00:00:0{index}+00:00",
+            "status": "completed",
+            "input": {"duration_s": 1.0, "angular_velocity_type": "constant", "sample_count": 1},
+            "signals": {},
+        })
+    assert history.chunk_count("active") == 1
+    assert history.get_run("completed-0") is None
+    assert history.get_run("completed-1") is not None
+    assert history.cleanup_interrupted_sessions() == 1
+    assert history.chunk_count("active") == 0
+    assert history.database_integrity_check()["ok"]
+
+
+def test_failed_chunk_write_rolls_back_session(monkeypatch):
+    import sqlite3
+    with history._connection() as connection:
+        connection.execute("""
+            CREATE TRIGGER reject_chunk BEFORE INSERT ON run_chunks
+            BEGIN SELECT RAISE(ABORT, 'simulated write failure'); END
+        """)
+        connection.commit()
+    with pytest.raises(sqlite3.DatabaseError, match="simulated write failure"):
+        history.append_run_chunk("failed", 0, {"start_sample": 0, "time_s": [0.0]})
+    assert history.chunk_count("failed") == 0
+    assert history.cleanup_interrupted_sessions() == 0
+    assert history.database_integrity_check()["ok"]
+    with history._connection() as connection:
+        connection.execute("DROP TRIGGER reject_chunk")
+        connection.commit()
+    history.append_run_chunk("recovered", 0, {"start_sample": 0, "time_s": [0.0]})
+    assert history.chunk_count("recovered") == 1
+    assert history.cleanup_interrupted_sessions() == 1
+    assert history.database_integrity_check()["ok"]
