@@ -108,6 +108,10 @@ def main() -> None:
             page.locator("#historyWindowLoad").click()
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('600 个原始采样点')")
             assert page.locator("#samples").inner_text() == "600"
+            c1_range = page.locator("#c1").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
+            c2_range = page.locator("#c2").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
+            assert c1_range == c2_range
+            assert float(c1_range[1]) > float(c1_range[0])
             canvas_box = page.locator("#c1").bounding_box()
             assert canvas_box is not None
             page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.25, canvas_box["y"] + canvas_box["height"] * 0.5)
