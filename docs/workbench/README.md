@@ -359,3 +359,22 @@ python scripts/noise_sweep_workbench.py --noise-levels 0,0.05,0.1,0.2,0.4 --seed
 Ubuntu 工作流在单元测试和短时实时 benchmark 后，执行默认 5 个噪声水平 × 5 个固定随机种子的 25 次批量实验，并上传 `rog-noise-sensitivity-report` 制品。制品包括逐次 CSV、分组汇总 CSV 和 JSON 完整报告。Windows 工作流继续执行跨平台单测，不重复执行该批量实验。
 
 CI 实验固定时长 0.1 s、输入角速度 0.05 rad/s、FOGConfig 默认参数和滤波截止频率；此结果是自动化环境下的可复现实验样本，不等同于 Windows 桌面实机性能或实时 WebSocket 路径评测。
+
+
+## CI 源码交付包
+
+PR 验证通过后，CI 的 `source-package` job 会生成不含 Git 元数据的源码 ZIP，并同时提供 SHA-256 校验文件。下载后先在 PowerShell 中校验：
+
+```powershell
+Get-FileHash .\\ROG-workbench-R1-source.zip -Algorithm SHA256
+Get-Content .\\ROG-workbench-R1-source.zip.sha256
+```
+
+两处 SHA-256 值应一致。解压后进入项目根目录，执行 Windows 一键启动脚本：
+
+```powershell
+Set-ExecutionPolicy -Scope Process Bypass
+.\\scripts\\start_workbench_windows.ps1
+```
+
+首次启动安装依赖；后续启动复用虚拟环境。若项目依赖定义发生变化，执行 `-Update`。CI 源码包仅在测试、浏览器验收和长时压力任务全部成功后生成；源码包不是独立 EXE 安装程序，目标电脑仍需 Python 3.13+ 和网络依赖安装能力。
