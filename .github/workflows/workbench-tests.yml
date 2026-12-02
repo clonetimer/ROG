@@ -25,6 +25,19 @@ jobs:
         run: python -m pytest tests/ -q
       - name: Run short incremental realtime benchmark
         run: python scripts/benchmark_workbench_realtime.py --duration 0.2 --frame-cycles 20
+      - name: Run reproducible noise-level sensitivity sweep
+        if: matrix.os == 'ubuntu-latest'
+        run: python scripts/noise_sweep_workbench.py --duration 0.1 --omega 0.05 --output artifacts/rog-noise-sweep
+      - name: Upload noise sensitivity experiment report
+        if: matrix.os == 'ubuntu-latest' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rog-noise-sensitivity-report
+          path: |
+            artifacts/rog-noise-sweep/noise-sweep-replicates.csv
+            artifacts/rog-noise-sweep/noise-sweep-summary.csv
+            artifacts/rog-noise-sweep/noise-sweep-report.json
+          if-no-files-found: warn
 
   browser-smoke:
     runs-on: ubuntu-latest
