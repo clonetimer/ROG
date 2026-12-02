@@ -497,18 +497,16 @@ def test_failed_chunk_write_rolls_back_session(monkeypatch):
     assert history.database_integrity_check()["ok"]
 
 
-def test_realtime_failed_second_chunk_cleans_partial_history(monkeypatch):
-    import sqlite3
-    from fog_simulation.workbench import api
+def test_realtime_sqlite_second_chunk_failure_cleans_partial_history():
+    with history._connection() as connection:
+        connection.execute("""
+            CREATE TRIGGER reject_second_realtime_chunk
+            BEFORE INSERT ON run_chunks
+            WHEN NEW.chunk_index = 1
+            BEGIN SELECT RAISE(ABORT, 'simulated SQLite disk write failure'); END
+        """)
+        connection.commit()
 
-    append = history.append_run_chunk
-
-    def fail_second(run_id, chunk_index, chunk):
-        if chunk_index == 1:
-            raise sqlite3.OperationalError("simulated storage failure")
-        append(run_id, chunk_index, chunk)
-
-    monkeypatch.setattr(api, "append_run_chunk", fail_second)
     with client.websocket_connect("/ws/realtime") as websocket:
         websocket.send_json({"simulation": {
             "duration_s": 0.06, "angular_velocity_rad_s": 0.05,
@@ -520,8 +518,17 @@ def test_realtime_failed_second_chunk_cleans_partial_history(monkeypatch):
         assert websocket.receive_json()["type"] == "frame"
         error = websocket.receive_json()
         assert error["type"] == "error"
-        assert "simulated storage failure" in error["detail"]
+        assert "simulated SQLite disk write failure" in error["detail"]
+
     assert history.chunk_count(started["run_id"]) == 0
     assert not history.run_exists(started["run_id"])
     assert history.database_integrity_check()["ok"]
     assert history.cleanup_interrupted_sessions() == 0
+    with history._connection() as connection:
+        connection.execute("DROP TRIGGER reject_second_realtime_chunk")
+        connection.commit()
+    history.append_run_chunk("recovered-after-websocket-failure", 0, {
+        "start_sample": 0, "time_s": [0.0],
+    })
+    assert history.chunk_count("recovered-after-websocket-failure") == 1
+    assert history.database_integrity_check()["ok"]
