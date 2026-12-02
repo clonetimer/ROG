@@ -134,10 +134,12 @@ def main() -> None:
             page.locator("#c2AutoY").check()
             canvas_box = page.locator("#c1").bounding_box()
             assert canvas_box is not None
-            page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.25, canvas_box["y"] + canvas_box["height"] * 0.5)
-            page.mouse.down()
-            page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.75, canvas_box["y"] + canvas_box["height"] * 0.5, steps=5)
-            page.mouse.up()
+            page.locator("#c1").evaluate("""canvas => {
+                const rect = canvas.getBoundingClientRect();
+                const y = rect.top + rect.height / 2;
+                canvas.dispatchEvent(new PointerEvent("pointerdown", {bubbles:true, clientX:rect.left + rect.width * 0.25, clientY:y, pointerId:7, pointerType:"mouse"}));
+                canvas.dispatchEvent(new PointerEvent("pointerup", {bubbles:true, clientX:rect.left + rect.width * 0.75, clientY:y, pointerId:7, pointerType:"mouse"}));
+            }""")
             page.wait_for_function("() => document.querySelector('#c1').dataset.lastDrag === 'loading'")
             page.wait_for_function("() => document.querySelector('#historyWindowInfo').textContent.includes('个原始采样点') && document.querySelector('#samples').textContent !== '600'")
             dragged_samples = int(page.locator("#samples").inner_text().replace(",", ""))
