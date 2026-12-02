@@ -124,6 +124,14 @@ def main() -> None:
             page.locator("#showFiltered").uncheck()
             page.locator("#showNoisy").check()
             page.locator("#showFiltered").check()
+            assert page.locator("#c2AutoY").is_checked()
+            page.locator("#c2AutoY").uncheck()
+            page.locator("#c2YMin").fill("0")
+            page.locator("#c2YMax").fill("0.01")
+            page.locator("#c2ApplyY").click()
+            manual_bounds = page.locator("#c2").evaluate("(canvas) => [Number(canvas.dataset.yMin), Number(canvas.dataset.yMax)]")
+            assert manual_bounds == [0, 0.01]
+            page.locator("#c2AutoY").check()
             canvas_box = page.locator("#c1").bounding_box()
             assert canvas_box is not None
             page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.25, canvas_box["y"] + canvas_box["height"] * 0.5)
