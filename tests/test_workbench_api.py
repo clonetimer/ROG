@@ -438,7 +438,7 @@ def test_sample_window_rejects_invalid_or_oversized_ranges():
         "diagnostics": {"storage_mode": "chunked_sqlite"},
     })
     assert client.get("/api/simulations/window-invalid-run/window?start_sample=10&end_sample=10").status_code == 422
-    assert client.get("/api/simulations/window-invalid-run/window?start_sample=-10&end_sample=10").status_code == 200
+    assert client.get("/api/simulations/window-invalid-run/window?start_sample=-10&end_sample=10").status_code == 422
 
 
 def test_window_endpoint_enforces_two_million_sample_limit():
