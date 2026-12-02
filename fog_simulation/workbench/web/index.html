@@ -208,7 +208,7 @@ async function loadComparisonRun(runId){
  const end=Math.min(n,Math.floor(Math.min(duration,2000000/fs)*fs));
  const windowResponse=await fetch('/api/simulations/'+encodeURIComponent(runId)+'/window?start_sample=0&end_sample='+end);
  const payload=await windowResponse.json();if(!windowResponse.ok)throw Error(payload.detail||'无法读取对比工况信号');
- const signals={time_s:[],angular_velocity_rad_s:[],demodulation_time_s:[],estimated_angular_velocity_rad_s:[]};
+ const signals={time_s:[],angular_velocity_rad_s:[],interference_power_w:[],noisy_power_w:[],filtered_power_w:[],demodulation_time_s:[],estimated_angular_velocity_rad_s:[]};
  for(const chunk of payload.items)for(const key of Object.keys(signals))signals[key].push(...(chunk.signals[key]||[]));
  return {summary,signals,fs,duration};
 }
@@ -229,9 +229,11 @@ async function compareRuns(){
   const truthB=times.map(t=>interpolateAt(b.signals.time_s,b.signals.angular_velocity_rad_s,t));
   const rms=values=>{const valid=values.filter(Number.isFinite);return valid.length?Math.sqrt(valid.reduce((sum,v)=>sum+v*v,0)/valid.length):NaN};
   const errA=estA.map((v,i)=>v-truthA[i]),errB=estB.map((v,i)=>v-truthB[i]);
+  const filterQuality=run=>{const clean=times.map(t=>interpolateAt(run.signals.time_s,run.signals.interference_power_w,t)),noisy=times.map(t=>interpolateAt(run.signals.time_s,run.signals.noisy_power_w,t)),filtered=times.map(t=>interpolateAt(run.signals.time_s,run.signals.filtered_power_w,t));const residual=values=>values.map((v,i)=>v-clean[i]);const noiseRms=rms(residual(noisy)),filteredRms=rms(residual(filtered)),signalRms=rms(clean),snr=error=>20*Math.log10(signalRms/error);return {noiseRms,filteredRms,snrBefore:snr(noiseRms),snrAfter:snr(filteredRms),improvement:snr(filteredRms)-snr(noiseRms)}};
+  const filterA=filterQuality(a),filterB=filterQuality(b);
   draw($('compareCanvas'),[{data:estA},{data:estB}], [start,end]);
   $('compareInfo').textContent='共同时间区间 '+start.toFixed(4)+'–'+end.toFixed(4)+' s · 时间戳线性插值对齐 · '+count+' 个比较点';
-  $('compareStats').textContent='A：估计 RMS '+rms(estA).toExponential(4)+' rad/s · 误差 RMS '+rms(errA).toExponential(4)+' rad/s ｜ B：估计 RMS '+rms(estB).toExponential(4)+' rad/s · 误差 RMS '+rms(errB).toExponential(4)+' rad/s';
+  $('compareStats').textContent='A：估计 RMS '+rms(estA).toExponential(4)+' rad/s · 角速度误差 RMS '+rms(errA).toExponential(4)+' rad/s · 光功率残差 RMS（滤波前/后）'+filterA.noiseRms.toExponential(3)+' / '+filterA.filteredRms.toExponential(3)+' W · SNR 改善 '+filterA.improvement.toFixed(2)+' dB ｜ B：估计 RMS '+rms(estB).toExponential(4)+' rad/s · 角速度误差 RMS '+rms(errB).toExponential(4)+' rad/s · 光功率残差 RMS（滤波前/后）'+filterB.noiseRms.toExponential(3)+' / '+filterB.filteredRms.toExponential(3)+' W · SNR 改善 '+filterB.improvement.toFixed(2)+' dB';
  }catch(error){$('compareInfo').textContent=error.message}
  finally{button.disabled=false;button.textContent='对齐并比较'}
 }
