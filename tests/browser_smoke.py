@@ -96,7 +96,13 @@ def main() -> None:
             page.wait_for_function("() => document.querySelector('#historyList button')?.dataset.replayLoaded === 'true'")
             assert page.locator("#error").inner_text() == ""
             assert page.locator("#historyWindowControls").is_visible()
-            sample_rate = page.evaluate("fetch('/api/simulations').then(r => r.json()).then(d => d.items[0].sample_rate_hz || 2500)")
+            assert "起始时间（秒）" in page.locator("#historyWindowControls").inner_text()
+            assert page.locator("#historyWindowSeek").is_visible()
+            sample_rate = page.locator("#historyList button").first.evaluate("""async (button) => {
+                const response = await fetch('/api/simulations/' + button.dataset.runId + '/summary');
+                const summary = await response.json();
+                return summary.input.sampling_rate_hz;
+            }""")
             page.locator("#historyWindowStart").fill(str(200 / sample_rate))
             page.locator("#historyWindowEnd").fill(str(800 / sample_rate))
             page.locator("#historyWindowLoad").click()
