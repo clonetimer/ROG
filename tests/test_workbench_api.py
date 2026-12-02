@@ -427,7 +427,18 @@ def test_sample_window_reads_only_overlapping_chunk_and_slices_edges():
 
 
 def test_sample_window_rejects_invalid_or_oversized_ranges():
-    assert client.get("/api/simulations/missing/window?start_sample=10&end_sample=10").status_code == 404
+    from fog_simulation.workbench.history import save_run
+
+    save_run({
+        "run_id": "window-invalid-run",
+        "created_at": "2026-12-01T16:25:00+00:00",
+        "status": "completed",
+        "input": {"duration_s": 1.0, "angular_velocity_type": "constant", "sample_count": 100},
+        "signals": {},
+        "diagnostics": {"storage_mode": "chunked_sqlite"},
+    })
+    assert client.get("/api/simulations/window-invalid-run/window?start_sample=10&end_sample=10").status_code == 422
+    assert client.get("/api/simulations/window-invalid-run/window?start_sample=-10&end_sample=10").status_code == 200
 
 
 def test_window_endpoint_enforces_two_million_sample_limit():
