@@ -112,6 +112,11 @@ def main() -> None:
             c2_range = page.locator("#c2").evaluate("(canvas) => [canvas.dataset.timeStart, canvas.dataset.timeEnd]")
             assert c1_range == c2_range
             assert float(c1_range[1]) > float(c1_range[0])
+            assert "角速度（rad/s）" in page.locator(".chart").nth(0).inner_text()
+            assert "角速度（rad/s）" in page.locator(".chart").nth(1).inner_text()
+            power_chart = page.locator(".chart").nth(2).inner_text()
+            assert "光功率（W）" in power_chart
+            assert "干涉光功率" in power_chart and "含噪光功率" in power_chart and "滤波光功率" in power_chart
             canvas_box = page.locator("#c1").bounding_box()
             assert canvas_box is not None
             page.mouse.move(canvas_box["x"] + canvas_box["width"] * 0.25, canvas_box["y"] + canvas_box["height"] * 0.5)
