@@ -319,3 +319,12 @@ CI run `46900481847`：Ubuntu 92 passed、Windows 92 passed、Chromium browser-s
 - Windows 桌面真人验收仍未由 CI 代替；PowerShell 脚本需在实际 Windows 桌面环境执行确认。
 
 - Windows 启动脚本增加 `-NoBrowser`，供无桌面 CI 环境进行真实启动/健康检查；Windows CI 增加 PowerShell AST 语法解析检查，防止启动/停止脚本语法错误进入交付分支。
+
+
+## CLI 安装启动 CI 结果与 Windows 启停实测自动化（2026-12-02）
+
+CI run `46908534442` 全部通过：Ubuntu 97 passed、Windows 97 passed；两平台真实 CLI 子进程启动 smoke 均通过；Windows PowerShell 启停脚本 AST 解析通过；Chromium browser-smoke、5 分钟和 10 分钟压力任务通过。
+
+该 CI 的 10 分钟压力运行：6,000,000 samples、30,000 chunks、336.40 s 计算+SQLite、17,836 samples/s、tracemalloc peak 1.289 MiB、RSS 141.63→144.05 MiB、DB 157,044,736 bytes、WAL 0 B。此吞吐高于上一轮 9,931 samples/s，表明 CI runner 负载/性能波动显著；不得以两次结果的差异推断单纯代码优化。仍是离线计算+SQLite压力测试，不等同于 WebSocket/browser paced E2E。
+
+本轮进一步新增 `scripts/smoke_workbench_windows_launcher.ps1`，在 Windows CI 中调用实际启动脚本（`-NoBrowser`），分配动态本地端口，检查 PID 文件和 `/api/health`，再调用停止脚本并确认进程退出及 PID 文件清理。Windows CI 将执行该完整启停链路，而不只做 PowerShell AST 语法解析。提交 `80042df1`、`0d8430ea`；该新增启停流程等待下一轮 CI 结果。
