@@ -116,37 +116,22 @@ class TestFOGAccuracy:
         """
         测试解调精度
         """
-        # 生成一组已知相位差的测试信号
-        test_phase_differences = [0, np.pi/8, np.pi/4, 3*np.pi/8, np.pi/2]
+        for modulation_type, phases in (
+            ("square", [-0.8, -0.1, 0.0, np.pi / 8, np.pi / 2]),
+            ("sine", [-2.7, -0.1, 0.0, np.pi / 8, 2.7]),
+        ):
+            self.modulator.modulation_type = modulation_type
+            reference = self.modulator.generate_modulation_signal(self.time)
+            for phase in phases:
+                _, signal = self.interferometer.generate_interference_signal(
+                    phase + reference, duration=self.duration, sampling_rate=self.sampling_rate,
+                )
+                estimate = self.demodulator.demodulate_interference(
+                    signal, reference, self.interferometer.input_power,
+                    square=modulation_type == "square",
+                )
+                assert estimate == pytest.approx(phase, abs=1e-7)
 
-        for known_phase in test_phase_differences:
-            # 生成调制相位
-            modulated_phase = self.modulator.apply_modulation(known_phase, self.time)
-
-            # 生成干涉信号
-            # 注意：generate_interference_signal方法内部会根据相位差和调制频率生成调制后的干涉信号
-            # 所以这里我们传入固定的相位差，而不是预先调制好的相位数组
-            time, interference_signal = self.interferometer.generate_interference_signal(
-                known_phase, 
-                self.modulator.modulation_frequency, 
-                self.duration, 
-                self.sampling_rate
-            )
-
-            # 解调信号
-            demodulated_phase = self.demodulator.demodulate(interference_signal, time)
-
-            # 计算解调误差（由于解调算法的特性，这里允许一定的误差范围）
-            # 考虑到arctan2的周期性，我们需要计算最小误差
-            demodulation_error = np.min([
-                np.abs(demodulated_phase - known_phase),
-                np.abs(demodulated_phase - known_phase + 2*np.pi),
-                np.abs(demodulated_phase - known_phase - 2*np.pi)
-            ])
-
-            # 放宽误差要求，从0.1 rad调整到0.5 rad，考虑到仿真解调的实际性能
-            assert demodulation_error < 0.5, f"解调精度不足，已知相位: {known_phase} rad，解调相位: {demodulated_phase} rad，误差: {demodulation_error} rad"
-    
     def test_scale_factor_accuracy(self):
         """
         测试标度因数精度
