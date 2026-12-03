@@ -143,7 +143,14 @@ def run_fog_simulation(config, args):
             logger.info(f"Sagnac相位差范围: {np.min(phase_difference_array):.6f} ~ {np.max(phase_difference_array):.6f} rad")
         
         # 3.2 应用相位调制
-        modulated_phase = modulator.apply_modulation(phase_difference_array, time_array)
+        modulation_reference = modulator.generate_modulation_signal(time_array)
+        modulated_phase = phase_difference_array + modulation_reference
+
+        def estimate_phase(signal):
+            return demodulator.demodulate_interference(
+                signal, modulation_reference, interferometer.input_power,
+                square=modulator.modulation_type == 'square',
+            )
         
         # 3.3 生成干涉信号
         _, interference_signal = interferometer.generate_interference_signal(
@@ -157,7 +164,7 @@ def run_fog_simulation(config, args):
         filtered_signal = signal_processor.low_pass_filter(noisy_signal, 2000)
         
         # 3.5 解调信号
-        demodulated_phase = demodulator.demodulate(filtered_signal, time_array)
+        demodulated_phase = estimate_phase(noisy_signal)
         logger.info(f"解调相位差: {demodulated_phase} rad")
         
         # 4. 误差分析
@@ -167,7 +174,7 @@ def run_fog_simulation(config, args):
         demodulated_phases = []
         for _ in range(10):
             noisy_signal = signal_processor.add_noise(interference_signal, noise_level)
-            demodulated_phases.append(demodulator.demodulate(noisy_signal, time_array))
+            demodulated_phases.append(estimate_phase(noisy_signal))
         
         # 计算零偏稳定性
         bias = error_analyzer.calculate_bias(demodulated_phases)
@@ -256,7 +263,10 @@ def run_fog_simulation(config, args):
             simulation_result = {
                 'simulation_params': {
                     'duration': duration,
-                    'angular_velocity': angular_velocity,
+                    'angular_velocity': base_angular_velocity,
+                    'angular_velocity_type': angular_velocity_type,
+                    'sine_frequency_hz': sine_frequency if angular_velocity_type == 'sine' else None,
+                    'modulation_type': modulator.modulation_type,
                     'sampling_rate': sampling_rate,
                     'noise_level': noise_level
                 },
@@ -271,7 +281,13 @@ def run_fog_simulation(config, args):
                     'allan_tau': allan_tau.tolist(),
                     'allan_var': allan_var.tolist()
                 },
-                'config': config.get_config_dict()
+                'config': config.get_config_dict(),
+                'telemetry': {
+                    'time_s': time_array.tolist(),
+                    'angular_velocity_rad_s': angular_velocity_array.tolist(),
+                    'reference_phase_rad': phase_difference_array.tolist(),
+                    'interference_power_w': interference_signal.tolist(),
+                }
             }
             
             # 保存为JSON文件

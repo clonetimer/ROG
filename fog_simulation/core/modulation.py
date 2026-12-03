@@ -121,6 +121,33 @@ class Demodulator:
         
         return phase_difference
     
+    def demodulate_interference(self, signal, modulation, input_power, *, square=False):
+        """Recover a constant phase from calibrated interference power.
+
+        Square-wave modulation provides only sin(phase), so its estimate is
+        restricted to the principal branch [-pi/2, pi/2].
+        """
+        signal = np.asarray(signal)
+        modulation = np.asarray(modulation)
+        if signal.shape != modulation.shape or signal.size < 2 or input_power <= 0:
+            raise ValueError("invalid interference calibration inputs")
+        normalized = 2 * signal / input_power - 1
+        if square:
+            positive = modulation > 0
+            negative = modulation < 0
+            if not positive.any() or not negative.any():
+                raise ValueError("square-wave demodulation requires both modulation levels")
+            contrast = np.sin(modulation[positive][0]) - np.sin(modulation[negative][0])
+            if np.isclose(contrast, 0):
+                raise ValueError("square-wave modulation has no phase sensitivity")
+            sine = (normalized[negative].mean() - normalized[positive].mean()) / contrast
+            return float(np.arcsin(np.clip(sine, -1, 1)))
+        basis = np.column_stack((np.cos(modulation), -np.sin(modulation)))
+        coefficients, _, rank, _ = np.linalg.lstsq(basis, normalized, rcond=None)
+        if rank != 2:
+            raise ValueError("phase modulation does not provide two independent components")
+        return float(np.arctan2(coefficients[1], coefficients[0]))
+
     def demodulate_square_wave(self, signal, time):
         """
         方波解调，提取Sagnac相位差
