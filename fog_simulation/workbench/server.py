@@ -13,6 +13,7 @@ from fog_simulation.workbench.service import WorkbenchRunRequest, run_workbench_
 STATIC = Path(__file__).with_name("static")
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
+    "/workbench.css": ("workbench.css", "text/css; charset=utf-8"),
     "/workbench.js": ("workbench.js", "text/javascript; charset=utf-8"),
 }
 INPUTS = {field.name for field in fields(WorkbenchRunRequest)} - {"max_sample_count"}
