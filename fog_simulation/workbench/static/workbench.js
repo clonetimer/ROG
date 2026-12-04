@@ -185,8 +185,9 @@ function seek(index) {
 async function run(showResult = false) {
     const button = form.querySelector('[type="submit"]');
     if (button.disabled) return;
-    const inputs = Object.fromEntries([...new FormData(form)].map(([name, value]) =>
-        [name, form.elements[name] instanceof HTMLSelectElement ? value : Number(value)]));
+    const inputs = Object.fromEntries([...new FormData(form)]
+        .filter(([, value]) => value !== "")
+        .map(([name, value]) => [name, form.elements[name] instanceof HTMLSelectElement ? value : Number(value)]));
     const input = form.elements.angular_velocity_type.selectedOptions[0].textContent;
     const mode = form.elements.modulation_type.selectedOptions[0].textContent;
     button.disabled = get("export").disabled = true;
@@ -199,6 +200,9 @@ async function run(showResult = false) {
         if (!response.ok) throw new Error(data.error);
         result = data;
         overview = buildOverview(data);
+        const optical = data.input;
+        get("powerCalibration").textContent =
+            `${format(optical.fiber_length_m / 1000)} km · ${format(optical.fiber_loss_db_per_km)} dB/km · 接收上限 ${format(optical.received_peak_power_w * 1000)} mW`;
         get("results").hidden = false;
         get("export").disabled = false;
         cursor.max = String(data.windows.length - 1);

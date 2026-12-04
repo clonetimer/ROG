@@ -24,6 +24,7 @@ class WorkbenchRunRequest:
     window_cycles: int = 4
     modulation_type: str = "sine"
     max_sample_count: int = 100_000
+    fiber_loss_db_per_km: float | None = None
 
 
 def run_workbench_simulation(request, config):
@@ -71,8 +72,22 @@ def run_workbench_simulation(request, config):
     phase = physical.calculate_phase_difference(speed)
     modulator = PhaseModulator(**{**config.modulator_params, "modulation_type": request.modulation_type})
     modulation = modulator.generate_modulation_signal(time)
-    interferometer = Interferometer(**config.interferometer_params)
-    power = interferometer.calculate_intensity(phase + modulation)
+    fiber_length_m = config.sagnac_params["fiber_length"]
+    optical_params = dict(config.interferometer_params)
+    if request.fiber_loss_db_per_km is not None:
+        optical_params["loss"] = request.fiber_loss_db_per_km
+    loss = optical_params["loss"]
+    launched_power = optical_params["input_power"]
+    if (any(type(value) not in (float, int) or not math.isfinite(value)
+            for value in (fiber_length_m, loss, launched_power))
+            or fiber_length_m < 0 or loss < 0 or launched_power <= 0):
+        raise ValueError("检查光纤长度、衰减和入纤光功率")
+    interferometer = Interferometer(**optical_params)
+    length_km = fiber_length_m / 1000
+    received_peak = float(interferometer.calculate_output_power(0, length_km))
+    if received_peak < np.finfo(float).tiny:
+        raise ValueError("光纤衰减过大，无法校准接收光功率")
+    power = interferometer.calculate_output_power(phase + modulation, length_km)
     rng = np.random.default_rng(request.random_seed)
     noisy = power + rng.normal(0, power.std() * request.noise_level, n)
     filtered = SignalProcessor(rate).low_pass_filter(noisy, request.low_pass_cutoff_hz)
@@ -84,7 +99,7 @@ def run_workbench_simulation(request, config):
         end = start + window_samples
         indexes = slice(start, end)
         measured = demodulator.demodulate_interference(
-            noisy[indexes], modulation[indexes], interferometer.input_power, square=square,
+            noisy[indexes], modulation[indexes], received_peak, square=square,
         )
         center = (time[start] + time[end - 1]) / 2
         reference = float(np.interp(center, time, speed))
@@ -104,6 +119,8 @@ def run_workbench_simulation(request, config):
         "input": {
             **asdict(request), "sample_count": n, "sampling_rate_hz": rate, "carrier_hz": carrier,
             "scale_factor_rad_per_rad_s": factor, "phase_limit_rad": phase_limit,
+            "fiber_length_m": fiber_length_m, "fiber_loss_db_per_km": loss,
+            "launched_power_w": launched_power, "received_peak_power_w": received_peak,
         },
         "windows": windows,
         "signals": {

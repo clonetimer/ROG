@@ -59,6 +59,7 @@
           </figcaption>
           <canvas id="power" aria-label="当前解调窗的干涉功率曲线"></canvas>
           <dl class="plot-values" id="powerValues"></dl>
+          <p id="powerCalibration" class="window-timing"></p>
         </figure>
       </div>
     </div>
@@ -74,6 +75,7 @@
         <label>相位调制 <select name="modulation_type"><option value="sine">正弦</option><option value="square">方波</option></select></label>
         <label>窗长（载波周期） <input name="window_cycles" type="number" min="1" max="1000" value="4" required></label>
         <label>噪声比例 <input name="noise_level" type="number" min="0" max="2" step="any" value="0" required></label>
+        <label>光纤衰减（dB/km） <input name="fiber_loss_db_per_km" type="number" min="0" step="any" placeholder="沿用模型值"></label>
         <label>随机种子 <input name="random_seed" type="number" min="0" max="4294967295" value="101" required></label>
         <div class="actions">
           <button type="submit">运行仿真</button>
