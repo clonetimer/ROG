@@ -8,6 +8,7 @@ import argparse
 import logging
 import os
 import json
+import sys
 import time
 import numpy as np
 from fog_simulation import (
@@ -376,4 +377,6 @@ def main():
 
 
 if __name__ == "__main__":
+    if sys.platform == "win32":
+        sys.stdout.reconfigure(encoding="utf-8")
     exit(main())
