@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ROG 光纤陀螺仿真工作台</title>
+<link rel="stylesheet" href="/workbench.css">
+<header class="page-head">
+  <h1>光纤陀螺仿真</h1>
+  <a id="editParameters" href="#parameters">调整参数</a>
+</header>
+<main>
+  <section class="result-panel" aria-labelledby="resultTitle">
+    <div class="result-head">
+      <div>
+        <h2 id="resultTitle">分窗解调</h2>
+        <p id="status" role="status">正在计算默认阶跃工况…</p>
+      </div>
+      <button id="export" type="button" disabled>下载 JSON</button>
+    </div>
+    <div id="results" hidden>
+      <div class="window-control">
+        <div class="window-label">
+          <label for="cursor">解调窗 <output id="windowIndex" for="cursor"></output></label>
+          <p id="quality"></p>
+        </div>
+        <div class="control-row">
+          <button id="previous" class="step" type="button" aria-label="上一窗">‹</button>
+          <input id="cursor" type="range" min="0" step="1">
+          <button id="next" class="step" type="button" aria-label="下一窗">›</button>
+        </div>
+        <p id="windowTiming" class="window-timing"></p>
+      </div>
+      <div class="plot-switch" role="group" aria-label="查看曲线">
+        <button type="button" data-show-plot="omega" aria-controls="plot-omega" aria-pressed="true">角速度</button>
+        <button type="button" data-show-plot="phase" aria-controls="plot-phase" aria-pressed="false">相位</button>
+        <button type="button" data-show-plot="power" aria-controls="plot-power" aria-pressed="false">窗内光功率</button>
+      </div>
+      <div class="plots" data-active="omega">
+        <figure id="plot-omega" class="primary-plot">
+          <figcaption>
+            <span>角速度（rad/s）</span>
+            <span class="legend"><span class="reference">输入参考</span><span class="estimate">解调估计</span></span>
+          </figcaption>
+          <canvas id="omega" aria-label="角速度对照曲线，可点击定位解调窗"></canvas>
+          <dl class="plot-values" id="omegaValues"></dl>
+        </figure>
+        <figure id="plot-phase">
+          <figcaption>
+            <span>相位（rad）</span>
+            <span class="legend"><span class="reference">输入参考</span><span class="estimate">解调估计</span></span>
+          </figcaption>
+          <canvas id="phase" aria-label="相位对照曲线，可点击定位解调窗"></canvas>
+          <dl class="plot-values" id="phaseValues"></dl>
+        </figure>
+        <figure id="plot-power">
+          <figcaption>
+            <span>窗内干涉功率（mW）</span>
+            <span class="legend"><span class="reference">含噪采样</span></span>
+          </figcaption>
+          <canvas id="power" aria-label="当前解调窗的干涉功率曲线"></canvas>
+          <dl class="plot-values" id="powerValues"></dl>
+          <p id="powerCalibration" class="window-timing"></p>
+        </figure>
+      </div>
+    </div>
+  </section>
+  <aside class="config-panel">
+    <details id="parameters" open>
+      <summary>仿真参数</summary>
+      <form id="configuration" aria-label="仿真配置">
+        <label>角速度输入 <select name="angular_velocity_type"><option value="step">正负阶跃</option><option value="sine">正弦</option><option value="constant">恒速</option></select></label>
+        <label>角速度幅值（rad/s） <input name="angular_velocity_rad_s" type="number" step="any" value="0.14" required></label>
+        <label id="sineFrequency" hidden>正弦频率（Hz） <input name="sine_frequency_hz" type="number" min=".01" step="any" value="2" required disabled></label>
+        <label>时长（s） <input name="duration_s" type="number" min=".002" max="10" step="any" value=".2" required></label>
+        <label>相位调制 <select name="modulation_type"><option value="sine">正弦</option><option value="square">方波</option></select></label>
+        <label>窗长（载波周期） <input name="window_cycles" type="number" min="1" max="1000" value="4" required></label>
+        <label>噪声比例 <input name="noise_level" type="number" min="0" max="2" step="any" value="0" required></label>
+        <label>光纤衰减（dB/km） <input name="fiber_loss_db_per_km" type="number" min="0" step="any" placeholder="沿用模型值"></label>
+        <label>随机种子 <input name="random_seed" type="number" min="0" max="4294967295" value="101" required></label>
+        <div class="actions">
+          <button type="submit">运行仿真</button>
+          <button type="button" id="rangeExample">载入方波歧义工况</button>
+        </div>
+      </form>
+    </details>
+  </aside>
+</main>
+<script src="/workbench.js" defer></script>
+</html>

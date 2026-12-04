@@ -131,7 +131,7 @@ class TestFOGMain:
         result = subprocess.run(
             [sys.executable, "main.py", "--help"],
             capture_output=True,
-            text=True
+            encoding="utf-8"
         )
         
         # 验证主程序退出码
